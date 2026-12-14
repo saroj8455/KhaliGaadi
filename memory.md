@@ -6,11 +6,10 @@
 **KhaliGaadi Phase 1 MVP + free Phase 2 items are built and running** with `docker compose up -d --build` → http://localhost:4200.
 Atlas db `khali_gadi` holds 116 cities + demo data (6 demo drivers, 6 vehicles, 36 trips; `isDemo: true`, `*.local` emails).
 Verified: backend e2e script 68/68 passed (dev API), production build OK, containers healthy, SMTP ready, test email delivered to `MAIL_TEST_TO`,
-UI screenshots checked (desktop + mobile 390px + Hindi). **Owner is now testing in the browser; next is commit + push to GitHub.**
+UI screenshots checked (desktop + mobile 390px + Hindi). Code is on GitHub (public).
 
 ## Next tasks (pick from the top)
 1. [ ] **Owner browser test** → collect feedback and fix. Test path: log in with own email (OTP via Hostinger) → profile (name + phone) → add vehicle → upload RC → post trip → open trip in another browser/incognito with a second email → show number → enquiries → rate. Owner email (`PLATFORM_OWNER_EMAIL`) gets the Admin menu.
-2. [ ] **Git + GitHub push** (owner asked to do this after testing). Decide the layout: recommended a single monorepo at `WayBack/` (move or remove `khali-gadi-front/.git`, keeping its 1 commit is optional), `.gitignore` already covers `.env`, `node_modules`, `uploads`. Needs the GitHub repo URL from the owner. Never commit `.env`.
 3. [ ] Owner answers open questions in `docs/07` (launch corridor, vehicle scope, brokers/agents, domain + trademark).
 4. [ ] Polish: PNG app icons (192/512) for full PWA install support on all Androids, Lighthouse audit, remove unused SSR deps from front `package.json`, frontend unit tests, CI.
 5. [ ] Phase 2 remaining free items: more languages (Marathi/Gujarati…), fleet owner accounts, SEO route pages (needs SSR again).
@@ -20,6 +19,7 @@ UI screenshots checked (desktop + mobile 390px + Hindi). **Owner is now testing 
 _(nothing)_
 
 ## Done
+- 2026-12-14: **Pushed to public GitHub repo** https://github.com/saroj8455/KhaliGaadi (monorepo at `WayBack/`, branch `main`). Old `khali-gadi-front/.git` (1 Angular CLI commit) removed from the tree; a backup copy sits in the session scratchpad. Staged files were scanned for .env values before push (0 hits). No LICENSE chosen yet.
 - 2026-12-14: **Phase 1 + Phase 2 (free) implemented.**
   - Backend: email-OTP auth (HMAC-hashed OTP, cooldown/limits, JWT 15 min + rotating httpOnly refresh cookie, sessions, logout-all), users/profile (Indian phone normalisation), 116-city `Location` master with Hindi names + geo, vehicles + RC upload to private volume, trips (post/edit/status/repost/expiry), search (exact + via cities + route order + 50 km nearby + date overlap + ranking), contact/number reveal → enquiry + email to driver, enquiries/outcome, reviews + rating aggregate, reports + admin moderation, load-request alerts (email on matching trip), follow-up emails, admin summary/verifications/users, meta, seed, mail-test, e2e script. Legacy Phase-0 docs auto-removed.
   - Frontend: KhaliGaadi brand (logo, navy/saffron Material theme, self-hosted Inter + Noto Sans Devanagari), Hindi/English runtime i18n, home, search, trip detail, login (OTP), profile, post/edit trip, my trips, vehicles (RC upload/view), enquiries (+rate), route alerts, public profile, admin console, legal pages (terms, privacy/DPDP, prohibited goods, safety), mobile bottom nav, PWA (manifest + service worker + update prompt).

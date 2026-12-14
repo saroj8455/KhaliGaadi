@@ -27,4 +27,4 @@ For product questions or new features, read `docs/README.md` and the relevant do
 | Frontend build / i18n | `cd khali-gadi-front && npx ng build && npm run i18n:check` |
 
 ## Git
-`khali-gadi-front` has its own `.git` (Angular CLI init). The root `WayBack` and `khali-gadi-back` are not git repos yet. The owner plans to commit + push to GitHub after testing: agree on the repo layout first (see `memory.md` → Next tasks).
+Single monorepo at `WayBack/` → https://github.com/saroj8455/KhaliGaadi (public, branch `main`). The repo is **public**: before every commit check that no `.env` value, Atlas URI or personal email is staged. `.env`, `uploads/`, `.qodo/` are ignored.
