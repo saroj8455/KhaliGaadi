@@ -86,3 +86,5 @@
   <a routerLink="/my/enquiries" routerLinkActive="active"><span class="material-icons">forum</span>{{ 'nav.enquiries' | t }}</a>
   <a [routerLink]="auth.isLoggedIn() ? '/profile' : '/login'" routerLinkActive="active"><span class="material-icons">person</span>{{ 'nav.account' | t }}</a>
 </nav>
+
+<kg-global-loader />

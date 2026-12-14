@@ -13,11 +13,12 @@ import { ApiService } from './core/services/api.service';
 import { I18nService } from './core/i18n/i18n.service';
 import { TPipe } from './core/i18n/t.pipe';
 import { BrandLogoComponent } from './shared/brand-logo.component';
+import { GlobalLoaderComponent } from './shared/global-loader.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, TPipe, BrandLogoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule, TPipe, BrandLogoComponent, GlobalLoaderComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })

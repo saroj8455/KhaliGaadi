@@ -18,7 +18,7 @@ import { BrandLogoComponent } from '../../shared/brand-logo.component';
         @if (step() === 'email') {
           <h1 class="kg-page-title text-center">{{ 'login.title' | t }}</h1>
           <p class="kg-muted text-center mb-4">{{ 'login.sub' | t }}</p>
-          <form (ngSubmit)="send()">
+          <form (submit)="$event.preventDefault(); send()">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'login.email' | t }}</mat-label>
               <mat-icon matPrefix class="me-1 kg-muted">mail</mat-icon>
@@ -33,7 +33,7 @@ import { BrandLogoComponent } from '../../shared/brand-logo.component';
         } @else {
           <h1 class="kg-page-title text-center">{{ 'login.code' | t }}</h1>
           <p class="kg-muted text-center mb-4">{{ 'login.codeSent' | t: { email: email.value } }}</p>
-          <form (ngSubmit)="verify()">
+          <form (submit)="$event.preventDefault(); verify()">
             <mat-form-field appearance="outline" class="kg-otp-input">
               <input matInput [formControl]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" (input)="autoSubmit()" />
               @if (error()) { <mat-hint class="text-danger">{{ error() }}</mat-hint> }

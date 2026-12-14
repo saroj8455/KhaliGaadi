@@ -19,7 +19,7 @@ export interface SearchSubmit { from: City | null; to: City | null; date?: strin
   standalone: true,
   imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, TPipe, CityAutocompleteComponent],
   template: `
-    <form class="row g-2 align-items-start" (ngSubmit)="submit()">
+    <form class="row g-2 align-items-start" (submit)="$event.preventDefault(); submit()">
       <div class="col-12 col-md-4 position-relative">
         <kg-city [control]="from" [label]="'home.from' | t" icon="trip_origin" [dense]="true" />
         <button type="button" class="swap d-none d-md-grid" (click)="swap()" aria-label="Swap"><span class="material-icons">swap_horiz</span></button>

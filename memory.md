@@ -19,6 +19,8 @@ UI screenshots checked (desktop + mobile 390px + Hindi). Code is on GitHub (publ
 _(nothing)_
 
 ## Done
+- 2026-12-14: **Fixed login + search forms doing a native page reload** (`<form (ngSubmit)>` without `[formGroup]`/FormsModule never fires ngSubmit, so "Send code" reloaded `/login?` and no OTP was requested). Now `(submit)="$event.preventDefault(); …"`. Rule: forms without `[formGroup]` must use `(submit)` + preventDefault. Owner account created in Atlas via one-off container command (not in seed.js; repo is public).
+- 2026-12-14: **Global loader + error dialog.** `loading.interceptor.ts` (outermost) times out API calls (45 s, 2 min for RC upload/download via `REQUEST_TIMEOUT`) and tracks them in `LoadingService`; `kg-global-loader` (navy/saffron, truck mark) shows after 350 ms, "slow" text at 8 s, "very slow" + Cancel at 20 s. `NotifyService.error()` now opens `ErrorDialogComponent` (OK button) with a translated, plain-language title/message by status (offline, timeout, 400, 401→login after OK, 403, 404, 409, 413, 429, 5xx) plus the server 4xx detail; one dialog at a time; Cancel → "Request cancelled" toast. `GlobalErrorHandler` shows unhandled HttpErrorResponses. Home latest + trip-detail (non-404) now report errors. Verified with headless-Chrome screenshots (404, 503, slow, cancel, Hindi mobile).
 - 2026-12-14: MIT LICENSE added. New brand favicon/app icon (navy tile, white truck with empty cargo box, saffron wheels): favicon.svg/.ico (16/32/48), PNG 192/512 + maskable, apple-touch-icon; `kg-logo` uses the same mark. PNGs rendered from SVG via headless Chrome + Pillow (regenerate the same way if the mark changes).
 - 2026-12-14: **Pushed to public GitHub repo** https://github.com/saroj8455/KhaliGaadi (monorepo at `WayBack/`, branch `main`). Old `khali-gadi-front/.git` (1 Angular CLI commit) removed from the tree; a backup copy sits in the session scratchpad. Staged files were scanned for .env values before push (0 hits). No LICENSE chosen yet.
 - 2026-12-14: **Phase 1 + Phase 2 (free) implemented.**
@@ -38,6 +40,8 @@ _(nothing)_
 - 2026-12-14: Express 4 (not 5) for express-mongo-sanitize/hpp compatibility. Env loaded only from root `.env`.
 
 ## Gotchas
+- Silent API calls (no loader): `/auth/refresh`, `/auth/logout`, `/locations`, `/meta`, or any request with `SKIP_LOADER` context. Background calls that should never pop the error dialog must catch their own error (autocomplete, language save, meta).
+- To screenshot the loader with CDP request delays, call `Network.setBypassServiceWorker` first, or the service worker hides the requests from `Fetch`.
 - Root `.env` has SMTP_* (Hostinger 465/SSL), PLATFORM_OWNER_EMAIL, MAIL_TEST_TO, JWT/OTP secrets. Never print values.
 - In Docker (`NODE_ENV=production`) OTPs are only emailed, never logged. For local testing without email run the API in dev mode or use a `*.local` address in dev (OTP printed in the log).
 - Refresh cookie is `SameSite=Strict`, path `/api/v1/auth`, `Secure` only when `COOKIE_SECURE=true` (needs HTTPS).

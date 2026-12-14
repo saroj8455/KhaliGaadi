@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiService } from '../../core/services/api.service';
+import { NotifyService } from '../../core/services/notify.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { Trip } from '../../core/models';
@@ -108,6 +109,7 @@ import { SearchFormComponent, SearchSubmit } from '../../shared/search-form.comp
 })
 export class HomeComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly notify = inject(NotifyService);
   private readonly router = inject(Router);
   readonly i18n = inject(I18nService);
   readonly latest = signal<Trip[]>([]);
@@ -119,7 +121,7 @@ export class HomeComponent implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.api.latest(6).subscribe({ next: (t) => (this.latest.set(t), this.loading.set(false)), error: () => this.loading.set(false) });
+    this.api.latest(6).subscribe({ next: (t) => (this.latest.set(t), this.loading.set(false)), error: (e) => (this.loading.set(false), this.notify.error(e)) });
   }
 
   go(s: SearchSubmit): void {

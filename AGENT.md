@@ -72,9 +72,9 @@ and `cd khali-gadi-front && npm start` (http://localhost:4200, proxies /api → 
 | `styles.scss` | **Design system**: Material M2 theme (navy `#14306b` primary, saffron `#ff7a00` accent), Inter + Noto Sans Devanagari typography, tokens (`--kg-*`), utility classes (`kg-card`, `kg-pill`, `kg-route`, …) |
 | `app/app.config.ts` | router (input binding), HttpClient + `authInterceptor`, native date adapter (en-IN), APP_INITIALIZER session restore, service worker |
 | `app/app.component.*` | sticky header (logo, nav, language toggle, Post trip, account menu), footer, mobile bottom nav, SW update prompt |
-| `app/core/` | `models.ts` (mirror of API DTOs), `services/api.service.ts` (**all HTTP**), `auth.service.ts`, `notify.service.ts`, `auth.interceptor.ts`, `guards.ts`, `util.ts`, `i18n/` |
+| `app/core/` | `models.ts` (mirror of API DTOs), `services/api.service.ts` (**all HTTP**), `auth.service.ts`, `notify.service.ts` (toasts + **error dialog for every API failure**), `loading.service.ts` (`SKIP_LOADER`, `REQUEST_TIMEOUT` contexts), `loading.interceptor.ts` (timeout + loader + cancel, runs before auth), `auth.interceptor.ts`, `global-error-handler.ts`, `guards.ts`, `util.ts`, `i18n/` |
 | `app/core/i18n/` | `en.ts` / `hi.ts` dictionaries, `I18nService` (lang signal, `t()`, `city()`, `date()`, `money()`), `t` pipe |
-| `app/shared/` | `kg-logo`, `kg-city` (autocomplete), `kg-trip-card`, `kg-stars`, `kg-search-form`, dialogs (confirm, report, review, date), `material.ts` |
+| `app/shared/` | `kg-logo`, `kg-city` (autocomplete), `kg-trip-card`, `kg-stars`, `kg-search-form`, dialogs (confirm, report, review, date), `kg-global-loader`, `ErrorDialogComponent`, `material.ts` |
 | `app/features/` | `home`, `search`, `trip-detail`, `login`, `profile`, `post-trip`, `my-trips`, `vehicles`, `enquiries`, `alerts`, `admin` (English-only), `public-profile`, `legal` (terms/privacy/prohibited/safety) |
 | `nginx.conf`, `Dockerfile` | multi-stage build → nginx; `/api/` proxied to `backend:5000`; SPA fallback; SW files not cached |
 

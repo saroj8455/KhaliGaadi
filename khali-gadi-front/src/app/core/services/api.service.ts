@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, shareReplay } from 'rxjs';
+import { REQUEST_TIMEOUT } from './loading.service';
 import { environment } from '../../../environments/environment';
 import {
   AdminReport, AdminSummary, AdminUser, AdminVerification, ApiResponse, City, ContactInfo, Enquiry, LoadRequest, Me, Meta,
@@ -13,6 +14,8 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
   private meta$?: Observable<Meta>;
+  /** File upload/download: allow 2 minutes on slow mobile networks. */
+  private get slow() { return new HttpContext().set(REQUEST_TIMEOUT, 120_000); }
 
   private get<T>(path: string, params?: Record<string, unknown>): Observable<T> {
     let p = new HttpParams();
@@ -44,9 +47,9 @@ export class ApiService {
   uploadRc(id: string, file: File): Observable<Vehicle> {
     const fd = new FormData();
     fd.append('file', file);
-    return this.http.post<ApiResponse<Vehicle>>(`${this.base}/vehicles/${id}/rc`, fd).pipe(map((r) => r.data));
+    return this.http.post<ApiResponse<Vehicle>>(`${this.base}/vehicles/${id}/rc`, fd, { context: this.slow }).pipe(map((r) => r.data));
   }
-  rcFile(id: string): Observable<Blob> { return this.http.get(`${this.base}/vehicles/${id}/rc`, { responseType: 'blob' }); }
+  rcFile(id: string): Observable<Blob> { return this.http.get(`${this.base}/vehicles/${id}/rc`, { responseType: 'blob', context: this.slow }); }
 
   // ---- Trips ----
   search(p: SearchParams): Observable<SearchResult> { return this.get('/trips/search', { ...p, nearby: p.nearby ? 'true' : undefined }); }

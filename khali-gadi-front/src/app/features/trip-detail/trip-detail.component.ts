@@ -164,7 +164,12 @@ export class TripDetailComponent implements OnChanges {
     this.contact.set(null);
     this.api.trip(this.id).subscribe({
       next: (t) => (this.trip.set(t), this.loading.set(false)),
-      error: () => (this.notFound.set(true), this.loading.set(false)),
+      error: (e) => {
+        this.loading.set(false);
+        // Missing/invalid trip → inline "not found" view; network or server problems → error dialog.
+        if (e?.status === 404 || e?.status === 400) this.notFound.set(true);
+        else this.notify.error(e);
+      },
     });
   }
 
