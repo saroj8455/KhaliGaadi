@@ -10,7 +10,7 @@ For product questions or new features, read `docs/README.md` and the relevant do
 4. UI = Angular Material components + Bootstrap **grid/utilities only**, styled with the KhaliGaadi design system in `khali-gadi-front/src/styles.scss` (Inter, navy/saffron, `kg-*` classes). No other UI libraries without asking.
 5. **Every user-facing string is translated**: add keys to both `core/i18n/en.ts` and `hi.ts`; run `npm run i18n:check` (front).
 6. Backend: `modules/<feature>/` with routes + service, zod validation via `validate()`, `ApiError` for errors. Keep `khali-gadi-front/src/app/core/models.ts` in sync with API responses.
-7. Product guardrails: **goods only, no passenger features**; phone/email never in public or unauthenticated responses; plates masked publicly (`docs/05`).
+7. Product guardrails: goods trips **and** passenger trips (taxis with a commercial permit + private-car carpool at cost, `docs/07` D17). Never passengers in goods vehicles; passenger trips only for RC-verified vehicles; private cars: seat sharing only, per-seat price capped server-side. Phone/email never in public or unauthenticated responses; plates masked publicly (`docs/05`).
 8. After finishing (or pausing) a task, **update `memory.md`** (Done / Next / Decisions with dates) and tick `docs/04-roadmap.md`.
 9. Verify before claiming done: `npm run check` (back), `npx ng build` + `npm run i18n:check` (front), `docker compose up -d --build`. For API changes run the e2e script (see AGENT.md).
 10. Commit/push only when the owner asks. Demo data uses `*.local` emails (never mailed); never send real emails during tests except to `MAIL_TEST_TO`.

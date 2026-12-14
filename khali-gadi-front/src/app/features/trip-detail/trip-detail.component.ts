@@ -11,11 +11,13 @@ import { ContactInfo, Trip } from '../../core/models';
 import { VEHICLE_ICONS, WHATSAPP_SHARE } from '../../core/util';
 import { StarsComponent } from '../../shared/stars.component';
 import { ConfirmDialogComponent, ReportDialogComponent } from '../../shared/dialogs';
+import { VehicleArtComponent } from '../../shared/vehicle-art.component';
+import { PhotoViewerComponent } from '../../shared/photo-viewer.component';
 
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
-  imports: [RouterLink, ...MATERIAL, TPipe, StarsComponent],
+  imports: [RouterLink, ...MATERIAL, TPipe, StarsComponent, VehicleArtComponent],
   template: `
     <div class="container-xl kg-page">
       @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
@@ -28,9 +30,37 @@ import { ConfirmDialogComponent, ReportDialogComponent } from '../../shared/dial
         <div class="row g-4">
           <div class="col-12 col-lg-7">
             <div class="kg-card kg-card-pad">
+              <!-- Vehicle photo tour (approved photos only), or an illustration of the type -->
+              <div class="gallery mb-3">
+                @if (t.vehiclePhotos.length) {
+                  <button type="button" class="main" (click)="openViewer(active())" [attr.aria-label]="'photos.openFull' | t">
+                    <img [src]="media(t.vehiclePhotos[active()].url)" [alt]="(t.vehicleModel || ('vt.' + t.vehicleType | t)) + ' · ' + ('photos.slot.' + t.vehiclePhotos[active()].slot | t)" />
+                    <span class="chip">{{ 'photos.slot.' + t.vehiclePhotos[active()].slot | t }} · {{ active() + 1 }}/{{ t.vehiclePhotos.length }}</span>
+                    <span class="material-icons expand">fullscreen</span>
+                  </button>
+                  @if (t.vehiclePhotos.length > 1) {
+                    <div class="thumbs">
+                      @for (p of t.vehiclePhotos; track p.slot; let i = $index) {
+                        <button type="button" class="th" [class.on]="i === active()" (click)="active.set(i)" [attr.aria-label]="'photos.slot.' + p.slot | t">
+                          <img [src]="media(p.thumb)" alt="" loading="lazy" />
+                        </button>
+                      }
+                    </div>
+                  }
+                  <div class="kg-xs kg-muted mt-2 d-flex align-items-center gap-1"><span class="material-icons" style="font-size:15px">verified_user</span>{{ 'photos.reviewed' | t }}</div>
+                } @else {
+                  <div class="art">
+                    <kg-vehicle-art [type]="t.vehicleType" [label]="t.vehicleModel || ('vt.' + t.vehicleType | t)" />
+                    <span class="kg-xs kg-muted">{{ 'photos.none' | t }}</span>
+                  </div>
+                }
+              </div>
               <div class="d-flex flex-wrap gap-2 mb-3">
                 <span class="kg-pill saffron"><span class="material-icons">event</span>{{ i18n.date(t.departDate, { weekday: 'long', day: 'numeric', month: 'long' }) }}</span>
                 @if (t.flexDays) { <span class="kg-pill">{{ 'trip.flex' | t: { n: t.flexDays } }}</span> }
+                @if (t.kind === 'passenger') {
+                  <span class="kg-pill" [class.saffron]="t.vehicleRegistration === 'private'"><span class="material-icons">{{ t.vehicleRegistration === 'private' ? 'volunteer_activism' : 'local_taxi' }}</span>{{ 'reg.' + t.vehicleRegistration | t }}</span>
+                }
                 @if (t.vehicleVerified) { <span class="kg-pill success"><span class="material-icons">verified</span>{{ 'trip.verifiedVehicle' | t }}</span> }
                 @if (t.status !== 'open') { <span class="kg-pill danger">{{ 'status.' + t.status | t }}</span> }
                 @if (t.hidden) { <span class="kg-pill danger">{{ 'status.hidden' | t }}</span> }
@@ -45,9 +75,13 @@ import { ConfirmDialogComponent, ReportDialogComponent } from '../../shared/dial
               </div>
 
               <div class="row g-3">
-                <div class="col-6 col-md-4"><div class="fact"><span class="material-icons">{{ icons[t.vehicleType] }}</span><div><div class="label">{{ 'trip.vehicle' | t }}</div><div class="val">{{ 'vt.' + t.vehicleType | t }}</div><div class="kg-xs kg-muted">{{ contact()?.vehicleNumber || t.vehicleNumber }}</div></div></div></div>
-                <div class="col-6 col-md-4"><div class="fact"><span class="material-icons">inventory</span><div><div class="label">{{ 'trip.space' | t }}</div><div class="val">{{ t.capacity.mode === 'full' ? ('trip.full' | t) : ('trip.part' | t: { t: t.capacity.tons }) }}</div>@if (t.capacity.mode === 'full') {<div class="kg-xs kg-muted">{{ t.capacity.tons }} {{ 'common.t' | t }}</div>}</div></div></div>
-                <div class="col-12 col-md-4"><div class="fact"><span class="material-icons">currency_rupee</span><div><div class="label">{{ 'trip.price' | t }}</div><div class="val">{{ i18n.money(t.price.amount) }}</div>@if (t.price.amount != null) {<div class="kg-xs kg-muted">{{ t.price.negotiable ? ('common.negotiable' | t) : ('common.fixed' | t) }}</div>}</div></div></div>
+                <div class="col-6 col-md-4"><div class="fact"><span class="material-icons">{{ icons[t.vehicleType] }}</span><div><div class="label">{{ 'trip.vehicle' | t }}</div><div class="val">{{ t.vehicleModel || ('vt.' + t.vehicleType | t) }}</div>@if (t.vehicleModel) {<div class="kg-xs kg-muted">{{ 'vt.' + t.vehicleType | t }}</div>}<div class="kg-xs kg-muted">{{ contact()?.vehicleNumber || t.vehicleNumber }}</div></div></div></div>
+                @if (t.kind === 'passenger') {
+                  <div class="col-6 col-md-4"><div class="fact"><span class="material-icons">event_seat</span><div><div class="label">{{ 'trip.seats' | t }}</div><div class="val">{{ (t.capacity.mode === 'full' ? 'trip.wholeCar' : 'trip.seatsFree') | t: { n: t.capacity.seats } }}</div></div></div></div>
+                } @else {
+                  <div class="col-6 col-md-4"><div class="fact"><span class="material-icons">inventory</span><div><div class="label">{{ 'trip.space' | t }}</div><div class="val">{{ t.capacity.mode === 'full' ? ('trip.full' | t) : ('trip.part' | t: { t: t.capacity.tons }) }}</div>@if (t.capacity.mode === 'full') {<div class="kg-xs kg-muted">{{ t.capacity.tons }} {{ 'common.t' | t }}</div>}</div></div></div>
+                }
+                <div class="col-12 col-md-4"><div class="fact"><span class="material-icons">currency_rupee</span><div><div class="label">{{ 'trip.price' | t }}</div><div class="val">{{ i18n.money(t.price.amount) }}@if (t.price.amount != null && t.price.per === 'seat') {<span class="kg-small kg-muted fw-normal"> {{ 'trip.perSeat' | t }}</span>}</div>@if (t.price.amount != null) {<div class="kg-xs kg-muted">{{ t.vehicleRegistration === 'private' && t.kind === 'passenger' ? ('trip.costShare' | t) : t.price.negotiable ? ('common.negotiable' | t) : ('common.fixed' | t) }}</div>}</div></div></div>
               </div>
 
               @if (t.notes) {
@@ -113,13 +147,23 @@ import { ConfirmDialogComponent, ReportDialogComponent } from '../../shared/dial
                 }
               </div>
             }
-            <div class="safety"><span class="material-icons">shield</span><div>{{ 'trip.safety' | t }}<div class="kg-xs mt-1">{{ 'trip.goodsOnly' | t }} <a routerLink="/legal/safety">{{ 'footer.safety' | t }}</a></div></div></div>
+            <div class="safety"><span class="material-icons">shield</span><div>{{ (t.kind === 'passenger' ? 'trip.safetyPassenger' : 'trip.safety') | t }}<div class="kg-xs mt-1">{{ (t.kind === 'passenger' ? (t.vehicleRegistration === 'private' ? 'trip.carpoolNote' : 'trip.taxiNote') : 'trip.goodsOnly') | t }} <a routerLink="/legal/safety">{{ 'footer.safety' | t }}</a></div></div></div>
           </div>
         </div>
       }
     </div>
   `,
   styles: [`
+    .gallery .main { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 440px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #0f172a; cursor: zoom-in; }
+    .gallery .main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gallery .chip { position: absolute; left: 12px; bottom: 12px; background: rgba(15, 23, 42, .72); color: #fff; font-weight: 600; font-size: .82rem; padding: 4px 10px; border-radius: 999px; }
+    .gallery .expand { position: absolute; right: 10px; top: 10px; color: #fff; background: rgba(15, 23, 42, .55); border-radius: 8px; padding: 4px; }
+    .thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+    .th { flex: 0 0 72px; height: 54px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; cursor: pointer; background: #eef2f9; opacity: .75; }
+    .th.on { border-color: var(--kg-saffron); opacity: 1; }
+    .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .art { max-width: 380px; margin: 0 auto; text-align: center; }
+    .art span { display: block; margin-top: 4px; }
     .timeline { position: relative; padding-left: 8px; }
     .stop { display: flex; gap: 14px; align-items: flex-start; position: relative; padding-bottom: 14px; }
     .stop:not(:last-child)::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 0; width: 2px; background: repeating-linear-gradient(to bottom, #c9d3e6 0 4px, transparent 4px 8px); }
@@ -152,6 +196,16 @@ export class TripDetailComponent implements OnChanges {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly revealing = signal(false);
+  /** Index of the photo shown large in the gallery. */
+  readonly active = signal(0);
+  readonly media = (path: string) => this.api.media(path);
+
+  openViewer(index: number): void {
+    const t = this.trip();
+    if (!t?.vehiclePhotos.length) return;
+    const photos = t.vehiclePhotos.map((p) => ({ slot: p.slot, src: this.media(p.url) }));
+    this.dialog.open(PhotoViewerComponent, PhotoViewerComponent.config(photos, index)).afterClosed().subscribe();
+  }
   readonly shareUrl = computed(() => {
     const t = this.trip();
     if (!t) return '';
@@ -163,7 +217,7 @@ export class TripDetailComponent implements OnChanges {
     this.loading.set(true);
     this.contact.set(null);
     this.api.trip(this.id).subscribe({
-      next: (t) => (this.trip.set(t), this.loading.set(false)),
+      next: (t) => (this.trip.set(t), this.active.set(0), this.loading.set(false)),
       error: (e) => {
         this.loading.set(false);
         // Missing/invalid trip → inline "not found" view; network or server problems → error dialog.

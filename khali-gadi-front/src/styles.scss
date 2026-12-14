@@ -163,3 +163,7 @@ table.mat-mdc-table { background: transparent; }
 
 .kg-legal h2 { font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem; }
 .kg-legal p, .kg-legal li { color: #334155; }
+
+/* Full-screen photo tour viewer (PhotoViewerComponent) */
+.kg-viewer-panel .mat-mdc-dialog-surface { border-radius: 0 !important; background: #0b1226 !important; }
+.kg-viewer-panel .mat-mdc-dialog-container { padding: 0; }

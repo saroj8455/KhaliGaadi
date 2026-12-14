@@ -38,6 +38,9 @@ Work top to bottom. Each task is sized to be finished (code + verify + update `.
 ## Phase 2: Liquidity & retention (free items partly built 2026-12-14)
 - ✅ Load requests + alerts (**email** now; WhatsApp/SMS/push from the backlog)
 - ✅ Corridor matching (pickup/drop along the route, via-cities, geo radius)
+- ✅ Vehicle model catalogue (72 common Indian goods vehicles) with free text for unlisted models; admin sees typed models to extend the list *(2026-12-14)*
+- ✅ Vehicle photo tour: 5 guided photos (front, side, back, cargo, cabin), in-browser plate/face blur, EXIF/GPS stripped, admin review, gallery + full-screen viewer; illustration fallback per vehicle type *(2026-12-14)*
+- ☐ 360° spin from a 15-second walk-around video (ffmpeg frames, free) — later
 - ☐ Marathi / Gujarati / Punjabi / Tamil etc. based on launch corridor
 - ☐ SEO route pages ("Pune to Mumbai return truck") *(needs SSR/prerender again; SSR was removed in favour of a static SPA)*
 - ☐ Fleet owner accounts (multiple drivers/vehicles, dispatcher role)
@@ -46,9 +49,11 @@ Work top to bottom. Each task is sized to be finished (code + verify + update `.
 - ☐ Optional booking with advance payment / escrow (needs legal + payments review)
 - ☐ Insurance partner for goods in transit (affiliate)
 - ☐ Native app via Capacitor if PWA limits appear (background notifications, call log)
-- ☐ Passenger return trips **only** for vehicles with valid commercial passenger permits (taxi / cab return), separate product line, after legal review
+- ☑ Passenger return trips (2026-12-14, owner moved it forward, D17): taxis + private carpool at capped cost, RC-verified only, Goods/Passengers search filter, seats filter
+- ☐ Passenger follow-ups: permit/insurance document check for taxis, per-state carpool rules (legal review ⚖️), seat booking count/"seats left" updates, women-only rides option
 
 ## Backlog: paid / external services
+- AI-generated vehicle images / "virtual tour" from a model name (e.g. Gemini): **not recommended** (shows a vehicle that is not the owner's, paid API, brand issues). Real owner photos are used instead.
 Not to be built until the owner explicitly moves an item out of the backlog. Design code with interfaces so each one is a swap, not a rewrite.
 
 | Item | Replaces (current free solution) | Swap point |

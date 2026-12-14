@@ -4,7 +4,7 @@
 | # | Decision | Status |
 |---|---|---|
 | D1 | Brand **KhaliGaadi** (Latin + खाली गाड़ी); code folders keep `khali-gadi-*` | **Accepted & built** (logo, navy/saffron theme, Inter) |
-| D2 | **Goods only** in MVP; passengers only later for commercially permitted vehicles | Proposed |
+| D2 | ~~Goods only in MVP~~ → superseded by D17 (goods + passenger trips; never passengers in goods vehicles) | Superseded 2026-12-14 |
 | D3 | Discovery + direct contact; no payments/commission in MVP | Proposed |
 | D4 | **Email OTP** auth via own Hostinger SMTP now; phone/Firebase OTP later (backlog). Phone stored in profile, unverified | **Accepted (owner, 2026-12-14)** |
 | D10 | **No paid or third-party SaaS in the current phase.** Free OSS libs + existing Atlas + Hostinger only; others go to the backlog (04-roadmap) | **Accepted (owner, 2026-12-14)** |
@@ -12,6 +12,8 @@
 | D12 | Own lightweight i18n (`I18nService` + `t` pipe) instead of Transloco | Built 2026-12-14 |
 | D13 | SSR removed: nginx serves a static SPA + service worker (simpler auth/caching). Re-add for SEO pages later | Built 2026-12-14 |
 | D14 | Roles simplified to `user` + `admin`: everyone can both post trips and contact drivers; admin = `PLATFORM_OWNER_EMAIL` | Built 2026-12-14 |
+| D16 | Vehicle models: catalogue + free text (passenger models added by D17). Catalogue + free text. Photo tour = real owner photos, reviewed by admin before public; no AI-generated images; no internet images (copyright) | **Accepted (owner, 2026-12-14)** |
+| D17 | **Passenger trips: taxis + private carpool** (owner choice). Types hatchback/sedan/suv/van; vehicles have `seats` + `registration` (commercial/private); trips have `kind`, `capacity.seats`, `price.per`. Passenger trips need an RC-verified vehicle. Private cars: seat sharing only, per-seat cap ₹3/km × road km estimate (`GET /trips/fare-cap`), not negotiable. Load alerts stay goods only. Never passengers in goods vehicles | **Accepted (owner, 2026-12-14)** |
 | D15 | Nearby search radius 50 km; trips can be posted up to 60 days ahead; max 20 open trips, 25 vehicles, 20 new contacts/day, 10 active alerts per user | Built 2026-12-14 (tunable in code) |
 | D5 | Mobile-first **PWA** with the existing Angular app; native via Capacitor later | Proposed |
 | D6 | Hindi + English at launch (Transloco i18n) | Proposed |

@@ -6,7 +6,7 @@ Product plan, scope, legal and roadmap: **`docs/`** (start at `docs/README.md`; 
 ## What this is
 **KhaliGaadi** (खाली गाड़ी, "empty vehicle"): drivers whose vehicle returns empty (the *down trip*) post the route;
 customers on that route find it and contact the driver directly (call/WhatsApp) to send **goods**.
-Goods only, never passengers (legal reasons, `docs/05`). No payments, commission or paid third-party services (`docs/07` D10).
+Goods trips plus passenger trips (taxi with permit, or private carpool at capped cost; RC-verified vehicles only); never passengers in goods vehicles (`docs/05`, `docs/07` D17). No payments, commission or paid third-party services (`docs/07` D10).
 
 ## Layout
 ```
@@ -59,10 +59,10 @@ and `cd khali-gadi-front && npm start` (http://localhost:4200, proxies /api → 
 
 ### API (base `/api/v1`, envelope `{ success, data }` or `{ success:false, message, code?, details? }`)
 `GET /health` · `GET /meta` · `POST /auth/otp/request|otp/verify|refresh|logout` · `GET|PATCH /users/me` · `POST /users/me/logout-all` · `GET /users/:id` (public)
-`GET /locations?q=` · `GET /locations/:id` · `GET|POST /vehicles` · `PATCH|DELETE /vehicles/:id` · `POST|GET /vehicles/:id/rc`
-`GET /trips/search?from&to&date&flex&type&nearby&page` · `GET /trips/latest` · `GET /trips/mine` · `POST /trips` · `GET|PATCH /trips/:id` · `PATCH /trips/:id/status` · `POST /trips/:id/repost` · `POST /trips/:id/contact`
+`GET /locations?q=` · `GET /locations/:id` · `GET|POST /vehicles` · `PATCH|DELETE /vehicles/:id` · `POST|GET /vehicles/:id/rc` · `GET /vehicles/models` (public catalogue) · `POST|GET|DELETE /vehicles/:id/photos/:slot` (slot = front|side|back|cargo|cabin; GET ?size=sm|lg, owner/admin) · `GET /media/vehicles/:file` (public, approved photos only)
+`GET /trips/search?from&to&date&flex&kind&type&seats&nearby&page` · `GET /trips/latest?kind` · `GET /trips/fare-cap?from&to&via` (private carpool per-seat cap) · `GET /trips/mine` · `POST /trips` · `GET|PATCH /trips/:id` · `PATCH /trips/:id/status` · `POST /trips/:id/repost` · `POST /trips/:id/contact`
 `GET /enquiries?as=customer|driver` · `PATCH /enquiries/:id/outcome` · `POST /reviews` · `POST /reports` · `GET|POST /load-requests` · `PATCH|DELETE /load-requests/:id`
-`GET /admin/summary|verifications|reports|users` · `PATCH /admin/vehicles/:id/rc|reports/:id|users/:id|trips/:id`
+`GET /admin/summary|verifications|photos|unlisted-models|reports|users` · `PATCH /admin/vehicles/:id/rc|vehicles/:id/photos/:slot|reports/:id|users/:id|trips/:id`
 
 **Privacy rules (tested):** phone/email never appear in public responses; plates are masked publicly (`MH12 •• 1234`) and shown in full after contact, to owner and admin.
 
@@ -74,7 +74,7 @@ and `cd khali-gadi-front && npm start` (http://localhost:4200, proxies /api → 
 | `app/app.component.*` | sticky header (logo, nav, language toggle, Post trip, account menu), footer, mobile bottom nav, SW update prompt |
 | `app/core/` | `models.ts` (mirror of API DTOs), `services/api.service.ts` (**all HTTP**), `auth.service.ts`, `notify.service.ts` (toasts + **error dialog for every API failure**), `loading.service.ts` (`SKIP_LOADER`, `REQUEST_TIMEOUT` contexts), `loading.interceptor.ts` (timeout + loader + cancel, runs before auth), `auth.interceptor.ts`, `global-error-handler.ts`, `guards.ts`, `util.ts`, `i18n/` |
 | `app/core/i18n/` | `en.ts` / `hi.ts` dictionaries, `I18nService` (lang signal, `t()`, `city()`, `date()`, `money()`), `t` pipe |
-| `app/shared/` | `kg-logo`, `kg-city` (autocomplete), `kg-trip-card`, `kg-stars`, `kg-search-form`, dialogs (confirm, report, review, date), `kg-global-loader`, `ErrorDialogComponent`, `material.ts` |
+| `app/shared/` | `kg-logo`, `kg-city` (autocomplete), `kg-trip-card`, `kg-stars`, `kg-search-form`, dialogs (confirm, report, review, date), `kg-vehicle-art` (type illustration), `PhotoViewerComponent` (full-screen tour), `kg-global-loader`, `ErrorDialogComponent`, `material.ts` |
 | `app/features/` | `home`, `search`, `trip-detail`, `login`, `profile`, `post-trip`, `my-trips`, `vehicles`, `enquiries`, `alerts`, `admin` (English-only), `public-profile`, `legal` (terms/privacy/prohibited/safety) |
 | `nginx.conf`, `Dockerfile` | multi-stage build → nginx; `/api/` proxied to `backend:5000`; SPA fallback; SW files not cached |
 

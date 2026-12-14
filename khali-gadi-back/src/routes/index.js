@@ -11,6 +11,7 @@ import reportRoutes from '../modules/reports/reports.routes.js';
 import loadRequestRoutes from '../modules/load-requests/load-requests.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
 import metaRoutes from '../modules/meta/meta.routes.js';
+import mediaRoutes from '../modules/media/media.routes.js';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use('/reviews', reviewRoutes);
 router.use('/reports', reportRoutes);
 router.use('/load-requests', loadRequestRoutes);
 router.use('/admin', adminRoutes);
+router.use('/media', mediaRoutes);
 
 export default router;

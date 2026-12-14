@@ -7,7 +7,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { DAY_MS, dateOnly, dateStr, idParams, objectId, toDateStr, todayIST } from '../../utils/helpers.js';
 import { LoadRequest } from '../../models/Engagement.js';
 import { Location } from '../../models/Location.js';
-import { VEHICLE_TYPES } from '../../models/Vehicle.js';
+import { GOODS_TYPES } from '../../models/Vehicle.js';
 import { toPlace } from '../../models/Place.js';
 
 const router = Router();
@@ -31,7 +31,7 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json({ success: true, data: rows.map(dto) });
 }));
 
-router.post('/', validate({ body: z.object({ fromId: objectId, toId: objectId, dateFrom: dateStr, dateTo: dateStr, vehicleTypes: z.array(z.enum(VEHICLE_TYPES)).max(6).default([]) }) }),
+router.post('/', validate({ body: z.object({ fromId: objectId, toId: objectId, dateFrom: dateStr, dateTo: dateStr, vehicleTypes: z.array(z.enum(GOODS_TYPES)).max(6).default([]) }) }),
   asyncHandler(async (req, res) => {
     const b = req.validated.body;
     if (b.fromId === b.toId) throw ApiError.badRequest('From and To must be different');

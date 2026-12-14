@@ -8,7 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { City, SearchResult, Trip, VehicleType } from '../../core/models';
+import { City, GOODS_TYPES, PASSENGER_TYPES, SearchResult, Trip, VehicleKind, VehicleType, kindOf } from '../../core/models';
 import { addDays, fromIsoDate, toIsoDate, today } from '../../core/util';
 import { TripCardComponent } from '../../shared/trip-card.component';
 import { SearchFormComponent, SearchSubmit } from '../../shared/search-form.component';
@@ -20,15 +20,24 @@ import { SearchFormComponent, SearchSubmit } from '../../shared/search-form.comp
   template: `
     <div class="search-top">
       <div class="container-xl py-3">
-        <kg-search-form [compact]="true" [initialFrom]="from()" [initialTo]="to()" [initialDate]="date()" (search)="onSearch($event)" />
+        <kg-search-form [compact]="true" [initialFrom]="from()" [initialTo]="to()" [initialDate]="date()" [initialKind]="kind" (search)="onSearch($event)" />
         <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
             <mat-label>{{ 'search.type' | t }}</mat-label>
             <mat-select [(ngModel)]="type" (selectionChange)="reload()">
               <mat-option value="">{{ 'search.anyType' | t }}</mat-option>
-              @for (v of types; track v) { <mat-option [value]="v">{{ 'vt.' + v | t }}</mat-option> }
+              @for (v of types(); track v) { <mat-option [value]="v">{{ 'vt.' + v | t }}</mat-option> }
             </mat-select>
           </mat-form-field>
+          @if (kind === 'passenger') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+              <mat-label>{{ 'search.seats' | t }}</mat-label>
+              <mat-select [(ngModel)]="seats" (selectionChange)="reload()">
+                <mat-option [value]="null">{{ 'search.anySeats' | t }}</mat-option>
+                @for (n of [1, 2, 3, 4, 6, 10]; track n) { <mat-option [value]="n">{{ 'search.seatsN' | t: { n } }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          }
           @if (date()) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
               <mat-label>{{ 'search.flex' | t }}</mat-label>
@@ -77,7 +86,7 @@ import { SearchFormComponent, SearchSubmit } from '../../shared/search-form.comp
           </div>
         }
 
-        @if (from() && to()) {
+        @if (from() && to() && kind !== 'passenger') {
           <div class="kg-card kg-card-pad mt-4 d-flex flex-wrap align-items-center gap-3">
             <div class="kg-icon-box saffron"><span class="material-icons">notifications_active</span></div>
             <div class="flex-grow-1">
@@ -110,9 +119,13 @@ export class SearchComponent implements OnInit {
   readonly items = signal<Trip[]>([]);
   readonly loading = signal(false);
   readonly alertBusy = signal(false);
-  readonly types: VehicleType[] = ['mini-truck', 'pickup', 'tempo', 'truck', 'trailer', 'container'];
   radius = 50;
+  kind: VehicleKind | '' = '';
+  seats: number | null = null;
   type: VehicleType | '' = '';
+  types(): readonly VehicleType[] {
+    return this.kind === 'passenger' ? PASSENGER_TYPES : this.kind === 'goods' ? GOODS_TYPES : [...GOODS_TYPES, ...PASSENGER_TYPES];
+  }
   flex = 2;
   nearby = false;
   private page = 1;
@@ -124,6 +137,8 @@ export class SearchComponent implements OnInit {
       const toId = q.get('to');
       this.date.set(q.get('date') || undefined);
       this.type = (q.get('type') as VehicleType) || '';
+      this.kind = (q.get('kind') as VehicleKind) || '';
+      this.seats = this.kind === 'passenger' && q.get('seats') ? Number(q.get('seats')) : null;
       this.flex = q.has('flex') ? Number(q.get('flex')) : 2;
       this.nearby = q.get('nearby') === 'true';
       const keep = (c: City | null, id: string | null) => (c && c.id === id ? of(c) : id ? this.api.city(id).pipe(catchError(() => of(null))) : of(null));
@@ -131,7 +146,7 @@ export class SearchComponent implements OnInit {
         this.from.set(f);
         this.to.set(t);
         if (f || t) this.run(true);
-        else this.api.latest(12).subscribe((trips) => (this.items.set(trips), this.result.set({ total: trips.length, page: 1, limit: 12, nearbyRadiusKm: this.radius, items: trips })));
+        else this.api.latest(12, this.kind || undefined).subscribe((trips) => (this.items.set(trips), this.result.set({ total: trips.length, page: 1, limit: 12, nearbyRadiusKm: this.radius, items: trips })));
       });
     });
   }
@@ -140,12 +155,15 @@ export class SearchComponent implements OnInit {
     this.from.set(s.from);
     this.to.set(s.to);
     this.date.set(s.date);
+    this.kind = s.kind;
+    if (this.type && s.kind && kindOf(this.type) !== s.kind) this.type = '';
+    if (s.kind !== 'passenger') this.seats = null;
     this.reload();
   }
 
   reload(): void {
     this.router.navigate([], {
-      queryParams: { from: this.from()?.id, to: this.to()?.id, date: this.date(), type: this.type || undefined, flex: this.date() ? this.flex : undefined, nearby: this.nearby || undefined },
+      queryParams: { from: this.from()?.id, to: this.to()?.id, date: this.date(), kind: this.kind || undefined, seats: this.seats || undefined, type: this.type || undefined, flex: this.date() ? this.flex : undefined, nearby: this.nearby || undefined },
     });
   }
 
@@ -158,7 +176,7 @@ export class SearchComponent implements OnInit {
     if (reset) this.page = 1;
     this.loading.set(true);
     this.api
-      .search({ from: this.from()?.id, to: this.to()?.id, date: this.date(), flex: this.flex, type: this.type, nearby: this.nearby, page: this.page })
+      .search({ from: this.from()?.id, to: this.to()?.id, date: this.date(), flex: this.flex, kind: this.kind, seats: this.seats, type: this.type, nearby: this.nearby, page: this.page })
       .subscribe({
         next: (r) => {
           this.result.set(r);
@@ -182,7 +200,7 @@ export class SearchComponent implements OnInit {
     const dateFrom = toIsoDate(first < today() ? today() : first)!;
     const dateTo = toIsoDate(addDays(start, this.date() ? Math.max(this.flex, 3) : 14))!;
     this.alertBusy.set(true);
-    this.api.createLoadRequest({ fromId: this.from()!.id, toId: this.to()!.id, dateFrom, dateTo, vehicleTypes: this.type ? [this.type] : [] }).subscribe({
+    this.api.createLoadRequest({ fromId: this.from()!.id, toId: this.to()!.id, dateFrom, dateTo, vehicleTypes: this.type && kindOf(this.type) === 'goods' ? [this.type] : [] }).subscribe({
       next: () => (this.alertBusy.set(false), this.notify.success('search.alertCreated')),
       error: (e) => (this.alertBusy.set(false), this.notify.error(e)),
     });

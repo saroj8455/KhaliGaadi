@@ -34,6 +34,10 @@ export const VEHICLE_ICONS: Record<VehicleType, string> = {
   truck: 'local_shipping',
   trailer: 'rv_hookup',
   container: 'inventory_2',
+  hatchback: 'directions_car',
+  sedan: 'local_taxi',
+  suv: 'directions_car',
+  van: 'airport_shuttle',
 };
 
 export const WHATSAPP_SHARE = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

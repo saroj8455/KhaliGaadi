@@ -23,7 +23,15 @@ import { I18nService } from '../../core/i18n/i18n.service';
               <li>Match the vehicle number with the trip page and the RC before loading. · लोडिंग से पहले गाड़ी नंबर मिलाएँ।</li>
               <li>Prefer drivers with a <b>Verified</b> badge and good ratings. · सत्यापित और अच्छी रेटिंग वाले ड्राइवर चुनें।</li>
               <li>Agree the price, loading/unloading and timing clearly on call or WhatsApp. Keep a screenshot.</li>
-              <li>KhaliGaadi is for <b>goods only</b>. Do not travel as a passenger in goods vehicles. · सिर्फ़ सामान, सवारी नहीं।</li>
+              <li><b>Never travel as a passenger in a goods vehicle</b> (truck, tempo, pickup). Book a seat only in a car listed as a Taxi or Carpool. · मालवाहक गाड़ी में सवारी न करें।</li>
+            </ul>
+            <h2>Travelling as a passenger · सवारी के लिए</h2>
+            <ul>
+              <li>Passenger trips are shown only for vehicles whose RC we have <b>verified</b>. Match the number plate and the driver name before you get in. · गाड़ी का नंबर और ड्राइवर का नाम मिलाएँ।</li>
+              <li><b>Taxi</b> means a commercial vehicle (yellow/black plate) with a permit. <b>Carpool</b> means a private car whose owner only shares fuel and toll costs; the price per seat is capped by KhaliGaadi.</li>
+              <li>Share your trip link and the vehicle number with family. Prefer daytime travel and drivers with ratings. · ट्रिप लिंक परिवार से शेयर करें।</li>
+              <li>Pay after the ride or at pickup, never the full fare to an unknown account in advance. Sit in the back seat if you travel alone.</li>
+              <li>In an emergency call <b>112</b>. Then report the trip on KhaliGaadi.</li>
               <li>Commercial goods above the legal value limit need an <b>e-way bill</b>. The shipper and transporter are responsible for compliance.</li>
               <li>See something wrong? Use <b>Report</b> on the trip or profile. We review every report.</li>
             </ul>
@@ -47,13 +55,15 @@ import { I18nService } from '../../core/i18n/i18n.service';
             <h1 class="kg-page-title">Terms of use</h1>
             <p class="kg-muted kg-small">Last updated: {{ updated }}</p>
             <h2>1. What KhaliGaadi is</h2>
-            <p>KhaliGaadi is an online discovery platform (an intermediary) that lets vehicle owners and drivers list return trips (“down trips”) with spare capacity, and lets customers find and contact them. KhaliGaadi does not transport goods, set prices, take bookings or handle payments, and is not a party to any agreement between users.</p>
+            <p>KhaliGaadi is an online discovery platform (an intermediary) that lets vehicle owners and drivers list return trips (“down trips”) with spare capacity for goods or seats for passengers, and lets customers find and contact them. KhaliGaadi does not transport goods or people, take bookings or handle payments, and is not a party to any agreement between users. The only price rule we set is the cost-sharing cap for private cars (section 3).</p>
             <h2>2. Accounts</h2>
             <p>You log in with a one-time code sent to your email. You must provide accurate information, including your real name and mobile number, and keep your email account secure. You must be at least 18 years old.</p>
             <h2>3. Your responsibilities</h2>
             <ul>
               <li>Post only genuine trips for vehicles you own or are authorised to operate, with valid registration, permits, insurance and licences.</li>
-              <li>Carry goods only. No passengers in goods vehicles. Follow the <a routerLink="/legal/prohibited">prohibited goods</a> list and all applicable laws, including GST/e-way bill rules.</li>
+              <li>Goods vehicles carry goods only: no passengers in goods vehicles. Follow the <a routerLink="/legal/prohibited">prohibited goods</a> list and all applicable laws, including GST/e-way bill rules.</li>
+              <li>Taxis (commercial passenger vehicles) must hold a valid permit, fitness certificate, commercial insurance and a driver with a valid licence for the route.</li>
+              <li>Private cars may only <b>share running costs</b> (fuel, tolls) with people travelling the same way. They may not be hired as a taxi or run for profit, and the price per seat may not exceed the cap shown when posting. Only list seats you really have, and follow all motor vehicle and state rules.</li>
               <li>Agree price, loading, delivery, liability and payment directly with the other party.</li>
               <li>Do not spam, harass, scrape data, or misuse other users’ phone numbers.</li>
             </ul>

@@ -1,10 +1,10 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, shareReplay } from 'rxjs';
-import { REQUEST_TIMEOUT } from './loading.service';
+import { REQUEST_TIMEOUT, SKIP_LOADER } from './loading.service';
 import { environment } from '../../../environments/environment';
 import {
-  AdminReport, AdminSummary, AdminUser, AdminVerification, ApiResponse, City, ContactInfo, Enquiry, LoadRequest, Me, Meta,
+  AdminPhoto, AdminReport, AdminSummary, PhotoSlot, UnlistedModel, VehicleInput, VehicleModel, AdminUser, AdminVerification, ApiResponse, City, ContactInfo, Enquiry, FareCap, VehicleKind, LoadRequest, Me, Meta,
   PublicProfile, ReportReason, SearchParams, SearchResult, Trip, TripInput, TripStatus, Vehicle, VehicleType,
 } from '../models';
 
@@ -14,6 +14,7 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
   private meta$?: Observable<Meta>;
+  private models$?: Observable<VehicleModel[]>;
   /** File upload/download: allow 2 minutes on slow mobile networks. */
   private get slow() { return new HttpContext().set(REQUEST_TIMEOUT, 120_000); }
 
@@ -41,8 +42,8 @@ export class ApiService {
 
   // ---- Vehicles ----
   vehicles(): Observable<Vehicle[]> { return this.get('/vehicles'); }
-  addVehicle(body: Partial<Vehicle>): Observable<Vehicle> { return this.send('POST', '/vehicles', body); }
-  updateVehicle(id: string, body: Partial<Vehicle>): Observable<Vehicle> { return this.send('PATCH', `/vehicles/${id}`, body); }
+  addVehicle(body: VehicleInput): Observable<Vehicle> { return this.send('POST', '/vehicles', body); }
+  updateVehicle(id: string, body: Partial<VehicleInput>): Observable<Vehicle> { return this.send('PATCH', `/vehicles/${id}`, body); }
   deleteVehicle(id: string): Observable<unknown> { return this.send('DELETE', `/vehicles/${id}`); }
   uploadRc(id: string, file: File): Observable<Vehicle> {
     const fd = new FormData();
@@ -51,9 +52,33 @@ export class ApiService {
   }
   rcFile(id: string): Observable<Blob> { return this.http.get(`${this.base}/vehicles/${id}/rc`, { responseType: 'blob', context: this.slow }); }
 
+  /** Goods vehicle model catalogue (cached for the session). */
+  vehicleModels(): Observable<VehicleModel[]> {
+    return (this.models$ ??= this.get<VehicleModel[]>('/vehicles/models').pipe(shareReplay(1)));
+  }
+  uploadPhoto(id: string, slot: PhotoSlot, file: Blob): Observable<Vehicle> {
+    const fd = new FormData();
+    fd.append('file', file, `${slot}.jpg`);
+    return this.http.post<ApiResponse<Vehicle>>(`${this.base}/vehicles/${id}/photos/${slot}`, fd, { context: this.slow }).pipe(map((r) => r.data));
+  }
+  deletePhoto(id: string, slot: PhotoSlot): Observable<Vehicle> { return this.send('DELETE', `/vehicles/${id}/photos/${slot}`); }
+  /** Owner/admin view of any photo (pending too) as a Blob; no global loader for thumbnails. */
+  photoFile(id: string, slot: PhotoSlot, size: 'sm' | 'lg' = 'sm'): Observable<Blob> {
+    return this.http.get(`${this.base}/vehicles/${id}/photos/${slot}`, { params: { size }, responseType: 'blob', context: new HttpContext().set(SKIP_LOADER, true) });
+  }
+  /** Absolute URL for a public media path from the API (e.g. trip.vehiclePhotos[0].thumb). */
+  media(path: string): string { return this.base + path; }
+
   // ---- Trips ----
   search(p: SearchParams): Observable<SearchResult> { return this.get('/trips/search', { ...p, nearby: p.nearby ? 'true' : undefined }); }
-  latest(limit = 6): Observable<Trip[]> { return this.get('/trips/latest', { limit }); }
+  latest(limit = 6, kind?: VehicleKind): Observable<Trip[]> { return this.get('/trips/latest', { limit, kind }); }
+  /** Private-car cost-sharing cap for a route; quiet (no global loader) because the form calls it while typing. */
+  fareCap(from: string, to: string, via: string[] = []): Observable<FareCap> {
+    const params = new HttpParams({ fromObject: { from, to, ...(via.length ? { via: via.join(',') } : {}) } });
+    return this.http
+      .get<ApiResponse<FareCap>>(this.base + '/trips/fare-cap', { params, context: new HttpContext().set(SKIP_LOADER, true) })
+      .pipe(map((r) => r.data));
+  }
   trip(id: string): Observable<Trip> { return this.get(`/trips/${id}`); }
   myTrips(): Observable<Trip[]> { return this.get('/trips/mine'); }
   createTrip(body: TripInput): Observable<Trip> { return this.send('POST', '/trips', body); }
@@ -88,5 +113,10 @@ export class ApiService {
   }
   adminUsers(q: string, status?: 'active' | 'blocked'): Observable<AdminUser[]> { return this.get('/admin/users', { q, status }); }
   adminSetUserStatus(id: string, status: 'active' | 'blocked'): Observable<unknown> { return this.send('PATCH', `/admin/users/${id}`, { status }); }
+  adminPhotos(): Observable<AdminPhoto[]> { return this.get('/admin/photos'); }
+  adminReviewPhoto(id: string, slot: PhotoSlot, status: 'approved' | 'rejected', note = ''): Observable<Vehicle> {
+    return this.send('PATCH', `/admin/vehicles/${id}/photos/${slot}`, { status, note });
+  }
+  adminUnlistedModels(): Observable<UnlistedModel[]> { return this.get('/admin/unlisted-models'); }
   adminHideTrip(id: string, hidden: boolean): Observable<unknown> { return this.send('PATCH', `/admin/trips/${id}`, { hidden }); }
 }

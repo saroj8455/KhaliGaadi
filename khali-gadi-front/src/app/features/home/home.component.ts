@@ -125,6 +125,6 @@ export class HomeComponent implements OnInit {
   }
 
   go(s: SearchSubmit): void {
-    this.router.navigate(['/search'], { queryParams: { from: s.from?.id, to: s.to?.id, date: s.date } });
+    this.router.navigate(['/search'], { queryParams: { from: s.from?.id, to: s.to?.id, date: s.date, kind: s.kind || undefined } });
   }
 }

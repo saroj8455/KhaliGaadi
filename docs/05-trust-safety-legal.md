@@ -5,9 +5,14 @@
 ## Passengers vs goods ⚖️
 - Under the **Motor Vehicles Act, 1988** and state rules, a **goods carriage** permit does not allow carrying passengers for hire.
   Promoting "travel in a returning truck/tempo" could expose users **and the platform** to liability, and it is unsafe.
-- **Decision: the MVP is goods only.** Product copy must say "saamaan bhejein" (send goods), not "safar karein" (travel).
-- Passenger return trips (e.g. outstation taxis going back empty) are a real and separate market (one-way cabs). Only
-  vehicles with **valid commercial passenger permits (yellow plate / AITP)** can do it. It needs its own verification and legal review (Phase 3+).
+- **Never passengers in goods vehicles.** Goods trips stay goods only; copy for them says "saamaan bhejein" (send goods).
+- **Owner decision 2026-12-14 (D17): passenger trips are live for passenger vehicles** (hatchback, sedan, SUV/MUV, van/Tempo Traveller):
+  - **Taxi** (registration `commercial`, yellow/black plate, AITP/contract-carriage permit): whole car or per seat, price set by the driver.
+  - **Private carpool** (registration `private`, white plate): seat sharing only, never "hire the whole car". Price per seat is capped
+    server-side at ₹3/km × estimated road km (straight line × 1.3, min ₹50) so it stays cost sharing (fuel + toll), not hire-and-reward. ⚖️
+    Several states restrict even cost-sharing carpools in private cars; confirm with a lawyer per launch state.
+  - Passenger trips are **only created and listed while the vehicle RC is verified** by an admin. A rejected RC hides open passenger trips.
+  - Rider safety tips on every passenger trip; Terms (section 3) and Safety page updated. Permit/insurance documents beyond the RC are not checked yet (backlog).
 - Platform rule: one person may accompany their own goods only where state law permits; we neither promise nor advertise this.
 
 ## Prohibited goods (Terms + posting UI)

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { placeSchema } from './Place.js';
-import { VEHICLE_TYPES } from './Vehicle.js';
+import { VEHICLE_TYPES, VEHICLE_KINDS, REGISTRATIONS } from './Vehicle.js';
 
 export const TRIP_STATUSES = ['open', 'filled', 'cancelled', 'expired'];
 
@@ -12,6 +12,10 @@ const tripSchema = new mongoose.Schema(
     vehicleType: { type: String, enum: VEHICLE_TYPES, required: true },
     vehicleNumber: { type: String, required: true },
     vehicleVerified: { type: Boolean, default: false },
+    kind: { type: String, enum: VEHICLE_KINDS, default: 'goods', index: true }, // goods load or passenger seats
+    vehicleRegistration: { type: String, enum: REGISTRATIONS, default: 'commercial' },
+    vehicleModel: { type: String, default: '' }, // copied from the vehicle, e.g. "Tata Ace Gold"
+    vehiclePhotos: { type: [{ _id: false, slot: String, file: String }], default: [] }, // approved photos only
     from: { type: placeSchema, required: true },
     to: { type: placeSchema, required: true },
     via: { type: [placeSchema], default: [] },
@@ -19,9 +23,10 @@ const tripSchema = new mongoose.Schema(
     flexDays: { type: Number, min: 0, max: 3, default: 0 },
     capacity: {
       mode: { type: String, enum: ['full', 'part'], default: 'full' },
-      tons: { type: Number, min: 0.1, max: 100 },
+      tons: { type: Number, min: 0.1, max: 100 }, // goods
+      seats: { type: Number, min: 1, max: 40 }, // passenger: seats offered
     },
-    price: { amount: { type: Number, min: 0, max: 10000000, default: null }, negotiable: { type: Boolean, default: true } },
+    price: { amount: { type: Number, min: 0, max: 10000000, default: null }, negotiable: { type: Boolean, default: true }, per: { type: String, enum: ['trip', 'seat'], default: 'trip' } },
     notes: { type: String, trim: true, maxlength: 300, default: '' },
     status: { type: String, enum: TRIP_STATUSES, default: 'open' },
     hidden: { type: Boolean, default: false }, // hidden by admin moderation

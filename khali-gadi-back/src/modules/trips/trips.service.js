@@ -1,6 +1,7 @@
 import { Trip } from '../../models/Trip.js';
 import { Location } from '../../models/Location.js';
-import { Vehicle } from '../../models/Vehicle.js';
+import { Vehicle, kindOf } from '../../models/Vehicle.js';
+import { photoUrl, thumbName, vehicleTripFields } from '../vehicles/vehicles.service.js';
 import { LoadRequest, SearchLog, Enquiry } from '../../models/Engagement.js';
 import { toPlace } from '../../models/Place.js';
 import { publicUser } from '../../models/User.js';
@@ -14,6 +15,13 @@ export const NEARBY_RADIUS_KM = 50;
 const MAX_OPEN_TRIPS = 20;
 const MAX_DAYS_AHEAD = 60;
 const EARTH_KM = 6378.1;
+// Private (white-plate) cars may only share running costs (docs/05, docs/07 D17). The per-seat price is capped at
+// PRIVATE_RATE_PER_KM × road distance, with straight-line distance × ROAD_FACTOR as the road estimate.
+export const PRIVATE_RATE_PER_KM = 3;
+export const ROAD_FACTOR = 1.3;
+const MIN_SEAT_CAP = 50;
+// Passenger trips are public only while the vehicle RC stays verified.
+const VERIFIED_IF_PASSENGER = { $or: [{ kind: { $ne: 'passenger' } }, { vehicleVerified: true }] };
 
 const placeDto = (p) => ({ id: p.location, name: p.name, nameHi: p.nameHi, state: p.state });
 
@@ -32,10 +40,14 @@ export function toTripDto(t, viewer) {
     price: t.price,
     notes: t.notes,
     status: t.status,
+    kind: t.kind || 'goods',
     vehicleType: t.vehicleType,
+    vehicleRegistration: t.vehicleRegistration || 'commercial',
     vehicleNumber: isOwner || isAdmin ? t.vehicleNumber : maskPlate(t.vehicleNumber),
     vehicleId: isOwner ? t.vehicle : undefined,
     vehicleVerified: t.vehicleVerified,
+    vehicleModel: t.vehicleModel || '',
+    vehiclePhotos: (t.vehiclePhotos || []).map((p) => ({ slot: p.slot, url: photoUrl(p.file), thumb: photoUrl(thumbName(p.file)) })),
     driver: t.driver?._id ? publicUser(t.driver) : { id: t.driver },
     isOwner,
     ...(isOwner || isAdmin ? { stats: t.stats, hidden: t.hidden } : {}),
@@ -75,17 +87,15 @@ export async function createTrip(user, body) {
   if ((await Trip.countDocuments({ driver: user._id, status: 'open' })) >= MAX_OPEN_TRIPS) throw ApiError.badRequest(`You can have up to ${MAX_OPEN_TRIPS} open trips`);
 
   const places = await loadPlaces(body.fromId, body.toId, body.viaIds);
+  const offer = capacityAndPrice(vehicle, body, places);
   const trip = await Trip.create({
     driver: user._id,
     vehicle: vehicle._id,
-    vehicleType: vehicle.type,
-    vehicleNumber: vehicle.number,
-    vehicleVerified: vehicle.rc.status === 'verified',
+    ...vehicleTripFields(vehicle),
     ...places,
     departDate: dateOnly(body.departDate),
     flexDays: body.flexDays,
-    capacity: { mode: body.capacityMode, tons: body.capacityMode === 'full' ? vehicle.capacityTons : body.capacityTons },
-    price: { amount: body.priceAmount ?? null, negotiable: body.negotiable },
+    ...offer,
     notes: body.notes,
     expiresAt: expiryFor(body.departDate, body.flexDays),
   });
@@ -96,24 +106,79 @@ export async function createTrip(user, body) {
 export async function updateTrip(user, trip, body) {
   if (trip.status !== 'open') throw ApiError.conflict('Only open trips can be edited');
   if (body.departDate) validateDate(body.departDate);
-  if (body.vehicleId && String(body.vehicleId) !== String(trip.vehicle)) {
-    const v = await Vehicle.findOne({ _id: body.vehicleId, owner: user._id, active: true });
-    if (!v) throw ApiError.badRequest('Select one of your vehicles');
-    Object.assign(trip, { vehicle: v._id, vehicleType: v.type, vehicleNumber: v.number, vehicleVerified: v.rc.status === 'verified' });
-  }
+  const changeVehicle = body.vehicleId && String(body.vehicleId) !== String(trip.vehicle);
+  const vehicle = await Vehicle.findOne({ _id: changeVehicle ? body.vehicleId : trip.vehicle, owner: user._id, active: true });
+  if (!vehicle) throw ApiError.badRequest('Select one of your vehicles');
+  if (changeVehicle) Object.assign(trip, { vehicle: vehicle._id, ...vehicleTripFields(vehicle) });
   if (body.fromId || body.toId || body.viaIds) {
     Object.assign(trip, await loadPlaces(body.fromId ?? trip.from.location, body.toId ?? trip.to.location, body.viaIds ?? trip.via.map((p) => p.location)));
   }
   if (body.departDate) trip.departDate = dateOnly(body.departDate);
   if (body.flexDays !== undefined) trip.flexDays = body.flexDays;
-  if (body.capacityMode) trip.capacity.mode = body.capacityMode;
-  if (body.capacityTons !== undefined) trip.capacity.tons = body.capacityTons;
-  if (body.priceAmount !== undefined) trip.price.amount = body.priceAmount;
-  if (body.negotiable !== undefined) trip.price.negotiable = body.negotiable;
+  const merged = {
+    capacityMode: body.capacityMode ?? trip.capacity.mode,
+    capacityTons: body.capacityTons ?? trip.capacity.tons,
+    seats: body.seats ?? trip.capacity.seats,
+    priceAmount: body.priceAmount !== undefined ? body.priceAmount : trip.price.amount,
+    pricePer: body.pricePer ?? trip.price.per,
+    negotiable: body.negotiable ?? trip.price.negotiable,
+  };
+  // Switching between goods and passenger vehicles keeps the old tons/seats out of the new offer.
+  if (changeVehicle) Object.assign(merged, { capacityTons: body.capacityTons, seats: body.seats, pricePer: body.pricePer });
+  Object.assign(trip, capacityAndPrice(vehicle, merged, trip));
   if (body.notes !== undefined) trip.notes = body.notes;
   trip.expiresAt = expiryFor(toDateStr(trip.departDate), trip.flexDays);
   await trip.save();
   return trip;
+}
+
+/** Straight-line km along [from, ...via, to], times ROAD_FACTOR, rounded. */
+export function routeKm({ from, via = [], to }) {
+  const seq = [from, ...via, to];
+  let km = 0;
+  for (let i = 1; i < seq.length; i++) km += distanceKm(seq[i - 1].geo.coordinates, seq[i].geo.coordinates);
+  return Math.round(km * ROAD_FACTOR);
+}
+
+/** Cap for the post-trip form: route km and the private per-seat cap. */
+export async function fareCap(fromId, toId, viaIds = []) {
+  const places = await loadPlaces(fromId, toId, viaIds);
+  const km = routeKm(places);
+  return { km, maxPerSeat: privateSeatCap(km), ratePerKm: PRIVATE_RATE_PER_KM };
+}
+
+/** Highest per-seat price a private car may ask on this route (rounded up to ₹10). */
+export const privateSeatCap = (km) => Math.max(MIN_SEAT_CAP, Math.ceil((km * PRIVATE_RATE_PER_KM) / 10) * 10);
+
+/**
+ * Builds the trip capacity + price from the vehicle and the request, and enforces the rules:
+ * goods → tons; passenger → seats, RC-verified vehicle only; private car → seat sharing at cost (capped price per seat).
+ */
+function capacityAndPrice(vehicle, b, places) {
+  const mode = b.capacityMode || 'full';
+  const amount = b.priceAmount ?? null;
+  if (kindOf(vehicle.type) === 'goods') {
+    if (mode === 'part' && !b.capacityTons) throw ApiError.badRequest('Enter the free capacity in tons', [{ field: 'capacityTons', message: 'Required for part load' }]);
+    return {
+      capacity: { mode, tons: mode === 'full' ? vehicle.capacityTons : b.capacityTons, seats: undefined },
+      price: { amount, negotiable: b.negotiable ?? true, per: 'trip' },
+    };
+  }
+  if (vehicle.rc?.status !== 'verified') {
+    throw new ApiError(403, 'Passenger trips need a verified vehicle. Upload the RC in My vehicles and wait for approval.', undefined, 'VEHICLE_NOT_VERIFIED');
+  }
+  const seats = mode === 'full' ? vehicle.seats : b.seats;
+  if (!seats) throw ApiError.badRequest('Enter the number of free seats', [{ field: 'seats', message: 'Required' }]);
+  if (seats > vehicle.seats) throw ApiError.badRequest(`This vehicle has only ${vehicle.seats} passenger seats`, [{ field: 'seats', message: `At most ${vehicle.seats}` }]);
+  const per = mode === 'full' ? 'trip' : b.pricePer || 'seat';
+  if (vehicle.registration === 'private') {
+    if (mode !== 'part') throw ApiError.badRequest('A private car can only share seats, not be hired as a whole taxi', [{ field: 'capacityMode', message: 'Choose seat sharing' }]);
+    const cap = privateSeatCap(routeKm(places));
+    if (amount === null || amount <= 0) throw ApiError.badRequest('Enter the cost share per seat', [{ field: 'priceAmount', message: `Up to ₹${cap} per seat` }]);
+    if (amount > cap) throw ApiError.badRequest(`Private cars can only share costs: at most ₹${cap} per seat on this route`, [{ field: 'priceAmount', message: `At most ₹${cap}` }]);
+    return { capacity: { mode, seats, tons: undefined }, price: { amount, negotiable: false, per: 'seat' } };
+  }
+  return { capacity: { mode, seats, tons: undefined }, price: { amount, negotiable: b.negotiable ?? true, per } };
 }
 
 // ---------------- Search (city-to-city, via cities, nearby radius) ----------------
@@ -147,15 +212,17 @@ function routeOrderOk(trip, fromLoc, toLoc, nearby) {
   return false;
 }
 
-export async function searchTrips({ from, to, date, flex, type, nearby, page, limit }, viewer) {
+export async function searchTrips({ from, to, date, flex, kind, type, seats, nearby, page, limit }, viewer) {
   const [fromLoc, toLoc] = await Promise.all([from ? Location.findById(from).lean() : null, to ? Location.findById(to).lean() : null]);
   if ((from && !fromLoc) || (to && !toLoc)) throw ApiError.badRequest('Unknown city');
 
   const now = new Date();
-  const and = [{ status: 'open', hidden: false, expiresAt: { $gt: now } }];
+  const and = [{ status: 'open', hidden: false, expiresAt: { $gt: now } }, VERIFIED_IF_PASSENGER];
   if (fromLoc) and.push(placeCond('from', fromLoc, nearby));
   if (toLoc) and.push(placeCond('to', toLoc, nearby));
+  if (kind) and.push(kind === 'goods' ? { kind: { $ne: 'passenger' } } : { kind });
   if (type) and.push({ vehicleType: type });
+  if (seats) and.push({ kind: 'passenger', 'capacity.seats': { $gte: seats } });
   let target = null;
   if (date) {
     target = dateOnly(date).getTime();
@@ -184,8 +251,9 @@ export async function searchTrips({ from, to, date, flex, type, nearby, page, li
   return { total: results.length, page, limit, nearbyRadiusKm: NEARBY_RADIUS_KM, items: results.slice(start, start + limit).map((t) => toTripDto(t, viewer)) };
 }
 
-export async function latestTrips(limit, viewer) {
-  const rows = await Trip.find({ status: 'open', hidden: false, expiresAt: { $gt: new Date() } })
+export async function latestTrips(limit, viewer, kind) {
+  const kindCond = kind ? (kind === 'goods' ? { kind: { $ne: 'passenger' } } : { kind }) : {};
+  const rows = await Trip.find({ status: 'open', hidden: false, expiresAt: { $gt: new Date() }, ...kindCond, ...VERIFIED_IF_PASSENGER })
     .sort({ vehicleVerified: -1, departDate: 1 })
     .limit(limit)
     .populate('driver', 'name rating createdAt phoneVerifiedAt')
@@ -217,8 +285,8 @@ export async function contactDriver(trip, customer, channel) {
 
   const digits = trip.driver.phone.replace(/\D/g, '');
   const msg = customer.language === 'hi'
-    ? `नमस्ते ${trip.driver.name}, मैंने KhaliGaadi पर आपकी ${routeLabel(trip, 'hi')} (${dateLabel(trip.departDate, 'hi')}) ट्रिप देखी। क्या जगह उपलब्ध है?`
-    : `Hi ${trip.driver.name}, I saw your KhaliGaadi trip ${routeLabel(trip)} on ${dateLabel(trip.departDate)}. Is space available?`;
+    ? `नमस्ते ${trip.driver.name}, मैंने KhaliGaadi पर आपकी ${routeLabel(trip, 'hi')} (${dateLabel(trip.departDate, 'hi')}) ट्रिप देखी। ${trip.kind === 'passenger' ? 'क्या सीट उपलब्ध है?' : 'क्या जगह उपलब्ध है?'}`
+    : `Hi ${trip.driver.name}, I saw your KhaliGaadi trip ${routeLabel(trip)} on ${dateLabel(trip.departDate)}. ${trip.kind === 'passenger' ? 'Is a seat available?' : 'Is space available?'}`;
   return {
     enquiryId: enquiry._id,
     driverName: trip.driver.name,
@@ -231,6 +299,7 @@ export async function contactDriver(trip, customer, channel) {
 
 // ---------------- Load-request alerts ----------------
 export async function notifyLoadRequests(trip) {
+  if (trip.kind === 'passenger') return 0; // load requests are for goods
   const seq = [trip.from, ...trip.via, trip.to];
   const ids = seq.map((p) => p.location);
   const start = new Date(trip.departDate.getTime() - trip.flexDays * DAY_MS);

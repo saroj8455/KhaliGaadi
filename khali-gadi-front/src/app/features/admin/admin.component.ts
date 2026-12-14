@@ -8,7 +8,8 @@ import { ApiService } from '../../core/services/api.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { AdminReport, AdminSummary, AdminUser, AdminVerification } from '../../core/models';
+import { AdminPhoto, AdminReport, AdminSummary, AdminUser, AdminVerification, UnlistedModel } from '../../core/models';
+import { PhotoViewerComponent } from '../../shared/photo-viewer.component';
 import { ConfirmDialogComponent } from '../../shared/dialogs';
 
 /** Internal moderation console (English only). */
@@ -61,6 +62,15 @@ import { ConfirmDialogComponent } from '../../shared/dialogs';
                 </div>
               </div>
             </div>
+            @if (unlisted().length) {
+              <div class="kg-card kg-card-pad mt-3">
+                <h3 class="kg-section-title">Models typed by owners (not in the list)</h3>
+                <p class="kg-xs kg-muted">Frequent ones can be added to <code>khali-gadi-back/src/modules/vehicles/models.data.js</code>.</p>
+                @for (m of unlisted(); track m.name) {
+                  <div class="d-flex justify-content-between py-1 border-bottom"><span>{{ m.name }} <span class="kg-xs kg-muted">· {{ 'vt.' + m.type | t }}</span></span><b>{{ m.count }}</b></div>
+                }
+              </div>
+            }
             <div class="kg-card kg-card-pad mt-3">
               <h3 class="kg-section-title">Recent trips</h3>
               @for (t of s.recentTrips; track t.id) {
@@ -81,7 +91,7 @@ import { ConfirmDialogComponent } from '../../shared/dialogs';
             @for (v of verifications(); track v.id) {
               <div class="kg-card kg-card-pad mb-3 d-flex flex-wrap gap-3 align-items-center">
                 <div class="flex-grow-1">
-                  <div class="fw-800">{{ v.number }} <span class="kg-small kg-muted fw-normal">· {{ 'vt.' + v.type | t }} · {{ v.capacityTons }} t</span></div>
+                  <div class="fw-800">{{ v.number }} <span class="kg-small kg-muted fw-normal">· {{ 'vt.' + v.type | t }} · @if (v.kind === 'passenger') { {{ 'vehicles.seatsN' | t: { n: v.seats } }} · {{ 'reg.short.' + v.registration | t }} } @else { {{ v.capacityTons }} t }</span></div>
                   <div class="kg-small">{{ v.owner.name }} · {{ v.owner.email }} · {{ v.owner.phone }}</div>
                   <div class="kg-xs kg-muted">Submitted {{ v.submittedAt | date: 'medium' }}</div>
                 </div>
@@ -90,6 +100,34 @@ import { ConfirmDialogComponent } from '../../shared/dialogs';
                 <button mat-button color="warn" (click)="verify(v.id, 'rejected')">Reject</button>
               </div>
             } @empty { <div class="kg-card kg-empty"><span class="material-icons">task_alt</span><p class="kg-muted mt-2 mb-0">No pending verifications.</p></div> }
+          </div>
+        </mat-tab>
+
+        <!-- Vehicle photos -->
+        <mat-tab [label]="'Photos (' + photos().length + ')'">
+          <div class="pt-3 px-2">
+            <p class="kg-small kg-muted">Approve only real photos of the vehicle. Reject if the number plate or a face is readable, or the photo is unrelated or inappropriate.</p>
+            <div class="row g-3">
+              @for (p of photos(); track p.vehicleId + p.slot) {
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+                  <div class="kg-card h-100 d-flex flex-column overflow-hidden">
+                    <button type="button" class="ph" (click)="viewPhoto(p)" aria-label="View full size">
+                      @if (photoThumbs()[p.vehicleId + p.slot]; as src) { <img [src]="src" alt="" /> } @else { <mat-spinner diameter="24" /> }
+                      <span class="ph-slot">{{ 'photos.slot.' + p.slot | t }}</span>
+                    </button>
+                    <div class="kg-card-pad pt-2 d-flex flex-column flex-grow-1">
+                      <div class="fw-800">{{ p.number }}</div>
+                      <div class="kg-small">{{ p.model || ('vt.' + p.type | t) }}</div>
+                      <div class="kg-xs kg-muted mb-2">{{ p.owner?.name || '—' }} · {{ p.owner?.email }} · {{ p.uploadedAt | date: 'short' }}</div>
+                      <div class="mt-auto d-flex gap-2">
+                        <button mat-flat-button color="primary" class="flex-grow-1" (click)="reviewPhoto(p, 'approved')"><mat-icon>check</mat-icon>Approve</button>
+                        <button mat-stroked-button color="warn" (click)="reviewPhoto(p, 'rejected')">Reject</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              } @empty { <div class="col-12"><div class="kg-card kg-empty"><span class="material-icons">photo_library</span><p class="kg-muted mt-2 mb-0">No photos waiting for review.</p></div></div> }
+            </div>
           </div>
         </mat-tab>
 
@@ -145,6 +183,11 @@ import { ConfirmDialogComponent } from '../../shared/dialogs';
       </mat-tab-group>
     </div>
   `,
+  styles: [`
+    .ph { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: #eef2f9; cursor: zoom-in; }
+    .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ph-slot { position: absolute; left: 8px; bottom: 8px; background: rgba(15, 23, 42, .72); color: #fff; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  `],
 })
 export class AdminComponent implements OnInit {
   @Input() tab?: string;
@@ -153,12 +196,15 @@ export class AdminComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   readonly i18n = inject(I18nService);
-  private readonly tabs = ['overview', 'verifications', 'reports', 'users'];
+  private readonly tabs = ['overview', 'verifications', 'photos', 'reports', 'users'];
 
   readonly summary = signal<AdminSummary | null>(null);
   readonly verifications = signal<AdminVerification[]>([]);
   readonly reports = signal<AdminReport[]>([]);
   readonly users = signal<AdminUser[]>([]);
+  readonly photos = signal<AdminPhoto[]>([]);
+  readonly photoThumbs = signal<Record<string, string>>({});
+  readonly unlisted = signal<UnlistedModel[]>([]);
   readonly tabIndex = signal(0);
   reportStatus: 'open' | 'actioned' | 'dismissed' = 'open';
   userQuery = '';
@@ -178,6 +224,35 @@ export class AdminComponent implements OnInit {
     this.api.adminVerifications().subscribe({ next: (v) => this.verifications.set(v), error: (e) => this.notify.error(e) });
     this.loadReports();
     this.loadUsers();
+    this.loadPhotos();
+    this.api.adminUnlistedModels().subscribe({ next: (m) => this.unlisted.set(m), error: (e) => this.notify.error(e) });
+  }
+  loadPhotos(): void {
+    this.api.adminPhotos().subscribe({
+      next: (list) => {
+        this.photos.set(list);
+        for (const p of list) {
+          const k = p.vehicleId + p.slot;
+          if (this.photoThumbs()[k]) URL.revokeObjectURL(this.photoThumbs()[k]);
+          this.api.photoFile(p.vehicleId, p.slot, 'sm').subscribe({ next: (b) => this.photoThumbs.update((t) => ({ ...t, [k]: URL.createObjectURL(b) })), error: () => undefined });
+        }
+      },
+      error: (e) => this.notify.error(e),
+    });
+  }
+  viewPhoto(p: AdminPhoto): void {
+    this.api.photoFile(p.vehicleId, p.slot, 'lg').subscribe({
+      next: (b) => {
+        const src = URL.createObjectURL(b);
+        this.dialog.open(PhotoViewerComponent, PhotoViewerComponent.config([{ slot: p.slot, src }])).afterClosed().subscribe(() => URL.revokeObjectURL(src));
+      },
+      error: (e) => this.notify.error(e),
+    });
+  }
+  reviewPhoto(p: AdminPhoto, status: 'approved' | 'rejected'): void {
+    const note = status === 'rejected' ? prompt('Reason (shown to the owner):', 'Number plate or face is readable. Please blur it and upload again.') : '';
+    if (note === null) return; // cancelled
+    this.api.adminReviewPhoto(p.vehicleId, p.slot, status, note).subscribe({ next: () => (this.notify.info(`Photo ${status}`), this.loadPhotos()), error: (e) => this.notify.error(e) });
   }
   loadReports(): void {
     this.api.adminReports(this.reportStatus).subscribe({ next: (r) => this.reports.set(r), error: (e) => this.notify.error(e) });
@@ -196,6 +271,7 @@ export class AdminComponent implements OnInit {
       { icon: 'search', label: 'Searches 7d', value: t.searches7d },
       { icon: 'insights', label: 'Search success 7d', value: `${t.searchSuccessRate7d}%` },
       { icon: 'verified', label: 'Pending RC', value: t.pendingVerifications },
+      { icon: 'photo_library', label: 'Pending photos', value: t.pendingPhotos },
       { icon: 'flag', label: 'Open reports', value: t.openReports },
     ];
   }

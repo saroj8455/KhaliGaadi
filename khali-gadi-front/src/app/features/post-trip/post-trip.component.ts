@@ -1,4 +1,5 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,7 +8,7 @@ import { ApiService } from '../../core/services/api.service';
 import { NotifyService } from '../../core/services/notify.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { City, Trip, TripInput, Vehicle } from '../../core/models';
+import { City, FareCap, Trip, TripInput, Vehicle } from '../../core/models';
 import { addDays, fromIsoDate, toIsoDate, today } from '../../core/util';
 import { CityAutocompleteComponent, cityValidator } from '../../shared/city-autocomplete.component';
 import { VehicleDialogComponent } from '../vehicles/vehicle-dialog.component';
@@ -39,12 +40,18 @@ import { VehicleDialogComponent } from '../vehicles/vehicle-dialog.component';
               <mat-label>{{ 'post.vehicle' | t }}</mat-label>
               <mat-select formControlName="vehicleId">
                 @for (v of vehicles(); track v.id) {
-                  <mat-option [value]="v.id">{{ v.number }} · {{ 'vt.' + v.type | t }} · {{ v.capacityTons }} {{ 'common.t' | t }}@if (v.rc.status === 'verified') { ✓ }</mat-option>
+                  <mat-option [value]="v.id">{{ v.number }} · {{ v.model?.name || ('vt.' + v.type | t) }} · @if (v.kind === 'passenger') { {{ 'vehicles.seatsN' | t: { n: v.seats } }} } @else { {{ v.capacityTons }} {{ 'common.t' | t }} }@if (v.rc.status === 'verified') { ✓ }</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             <button mat-icon-button type="button" class="mt-2" (click)="addVehicle()" [attr.aria-label]="'vehicles.add' | t"><mat-icon>add_circle_outline</mat-icon></button>
           </div>
+          @if (needsVerify()) {
+            <div class="kg-note warn mb-3">
+              <mat-icon>verified_user</mat-icon>
+              <span>{{ 'post.passengerVerify' | t }} <a routerLink="/vehicles">{{ 'nav.vehicles' | t }}</a></span>
+            </div>
+          }
 
           <div class="section">2 · {{ 'home.from' | t }} → {{ 'home.to' | t }}</div>
           <div class="row g-2">
@@ -79,13 +86,29 @@ import { VehicleDialogComponent } from '../vehicles/vehicle-dialog.component';
             </div>
           </div>
 
-          <div class="section">4 · {{ 'post.capacity' | t }} & {{ 'trip.price' | t }}</div>
-          <mat-button-toggle-group formControlName="capacityMode" class="mb-3">
-            <mat-button-toggle value="full">{{ 'post.full' | t }}</mat-button-toggle>
-            <mat-button-toggle value="part">{{ 'post.part' | t }}</mat-button-toggle>
-          </mat-button-toggle-group>
+          <div class="section">4 · {{ (passenger() ? 'post.seatsTitle' : 'post.capacity') | t }} & {{ 'trip.price' | t }}</div>
+          @if (isPrivate()) {
+            <div class="kg-note warn mb-3">
+              <mat-icon>volunteer_activism</mat-icon>
+              <span>{{ 'post.privateRule' | t }}</span>
+            </div>
+          } @else {
+            <mat-button-toggle-group formControlName="capacityMode" class="mb-3">
+              <mat-button-toggle value="full">{{ (passenger() ? 'post.wholeCar' : 'post.full') | t }}</mat-button-toggle>
+              <mat-button-toggle value="part">{{ (passenger() ? 'post.shareSeats' : 'post.part') | t }}</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
           <div class="row g-2">
-            @if (form.controls.capacityMode.value === 'part') {
+            @if (passenger() && mode() === 'part') {
+              <div class="col-12 col-md-4">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'post.seats' | t }}</mat-label>
+                  <input matInput type="number" formControlName="seats" min="1" [max]="vehicle()?.seats ?? 40" step="1" inputmode="numeric" />
+                  <mat-hint>{{ 'post.seatsMax' | t: { n: vehicle()?.seats ?? 0 } }}</mat-hint>
+                </mat-form-field>
+              </div>
+            }
+            @if (!passenger() && mode() === 'part') {
               <div class="col-12 col-md-4">
                 <mat-form-field appearance="outline">
                   <mat-label>{{ 'post.tons' | t }}</mat-label>
@@ -94,26 +117,34 @@ import { VehicleDialogComponent } from '../vehicles/vehicle-dialog.component';
               </div>
             }
             <div class="col-12 col-md-5">
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'post.price' | t }} ({{ 'common.optional' | t }})</mat-label>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ (perSeat() ? 'post.pricePerSeat' : 'post.price') | t }}@if (!isPrivate()) { ({{ 'common.optional' | t }}) }</mat-label>
                 <span matTextPrefix>₹&nbsp;</span>
-                <input matInput type="number" formControlName="priceAmount" min="0" inputmode="numeric" />
+                <input matInput type="number" formControlName="priceAmount" min="0" [max]="isPrivate() ? cap()?.maxPerSeat ?? null : null" inputmode="numeric" />
+                @if (isPrivate() && cap(); as c) {
+                  <mat-hint>{{ 'post.capHint' | t: { max: c.maxPerSeat, km: c.km, rate: c.ratePerKm } }}</mat-hint>
+                } @else if (isPrivate()) {
+                  <mat-hint>{{ 'post.capPending' | t }}</mat-hint>
+                }
               </mat-form-field>
             </div>
-            <div class="col-12 col-md-3 d-flex align-items-center mb-3">
-              <mat-checkbox formControlName="negotiable" color="primary">{{ 'post.negotiable' | t }}</mat-checkbox>
-            </div>
+            @if (!isPrivate()) {
+              <div class="col-12 col-md-3 d-flex align-items-center mb-3">
+                <mat-checkbox formControlName="negotiable" color="primary">{{ 'post.negotiable' | t }}</mat-checkbox>
+              </div>
+            }
           </div>
+          <div class="mb-3"></div>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'post.notes' | t }} ({{ 'common.optional' | t }})</mat-label>
             <textarea matInput formControlName="notes" rows="2" maxlength="300" [placeholder]="'post.notesHint' | t"></textarea>
             <mat-hint align="end">{{ form.controls.notes.value.length }}/300</mat-hint>
           </mat-form-field>
 
-          <div class="rules mt-2"><span class="material-icons">gavel</span>{{ 'post.rules' | t }} <a routerLink="/legal/prohibited">{{ 'footer.prohibited' | t }}</a></div>
+          <div class="rules mt-2"><span class="material-icons">gavel</span>{{ (passenger() ? 'post.rulesPassenger' : 'post.rules') | t }} <a routerLink="/legal/prohibited">{{ 'footer.prohibited' | t }}</a></div>
           <div class="d-flex justify-content-end gap-2 mt-3">
             @if (edit) { <a mat-button [routerLink]="['/trips', edit]">{{ 'common.cancel' | t }}</a> }
-            <button mat-flat-button color="accent" type="submit" class="submit" [disabled]="busy()">
+            <button mat-flat-button color="accent" type="submit" class="submit" [disabled]="busy() || needsVerify()">
               <mat-icon>{{ edit ? 'save' : 'send' }}</mat-icon>{{ (edit ? 'post.update' : 'post.submit') | t }}
             </button>
           </div>
@@ -126,6 +157,10 @@ import { VehicleDialogComponent } from '../vehicles/vehicle-dialog.component';
     .x { border: 0; background: none; padding: 0; margin-left: 2px; cursor: pointer; display: flex; color: inherit; }
     .rules { display: flex; gap: 8px; align-items: center; font-size: .85rem; color: var(--kg-muted); }
     .submit { min-width: 180px; height: 50px; }
+    .kg-note { display: flex; gap: 8px; align-items: flex-start; font-size: .85rem; padding: 10px 12px; border-radius: 10px; background: #eef3fb; color: var(--kg-navy); }
+    .kg-note.warn { background: #fff4e5; color: #7a4a00; }
+    .kg-note mat-icon { font-size: 20px; height: 20px; width: 20px; flex: none; }
+    .kg-note a { color: inherit; font-weight: 600; }
   `],
 })
 export class PostTripComponent implements OnInit {
@@ -152,15 +187,31 @@ export class PostTripComponent implements OnInit {
     flexDays: new FormControl(0, { nonNullable: true }),
     capacityMode: new FormControl<'full' | 'part'>('full', { nonNullable: true }),
     capacityTons: new FormControl<number | null>(null),
+    seats: new FormControl<number | null>(null),
     priceAmount: new FormControl<number | null>(null),
     negotiable: new FormControl(true, { nonNullable: true }),
     notes: new FormControl('', { nonNullable: true }),
   });
 
+  private readonly vehicleIdValue = toSignal(this.form.controls.vehicleId.valueChanges, { initialValue: '' });
+  private readonly modeValue = toSignal(this.form.controls.capacityMode.valueChanges, { initialValue: 'full' as 'full' | 'part' });
+  readonly vehicle = computed(() => this.vehicles().find((v) => v.id === this.vehicleIdValue()) ?? null);
+  readonly passenger = computed(() => this.vehicle()?.kind === 'passenger');
+  readonly isPrivate = computed(() => this.passenger() && this.vehicle()?.registration === 'private');
+  readonly needsVerify = computed(() => this.passenger() && this.vehicle()?.rc.status !== 'verified');
+  readonly mode = computed(() => (this.isPrivate() ? 'part' : this.modeValue()));
+  readonly perSeat = computed(() => this.passenger() && this.mode() === 'part');
+  /** Private-car per-seat cap for the chosen route (null until From and To are set). */
+  readonly cap = signal<FareCap | null>(null);
+
   ngOnInit(): void {
+    this.from.valueChanges.subscribe(() => this.refreshCap());
+    this.to.valueChanges.subscribe(() => this.refreshCap());
+    this.form.controls.vehicleId.valueChanges.subscribe(() => setTimeout(() => this.refreshCap()));
     this.viaInput.valueChanges.subscribe((v) => {
       if (v && typeof v === 'object') {
         if (!this.via().some((c) => c.id === v.id)) this.via.update((list) => [...list, v]);
+        this.refreshCap();
         setTimeout(() => this.viaInput.setValue(null));
       }
     });
@@ -185,6 +236,7 @@ export class PostTripComponent implements OnInit {
         this.form.patchValue({
           vehicleId: t.vehicleId ?? this.form.controls.vehicleId.value, date: fromIsoDate(t.departDate), flexDays: t.flexDays,
           capacityMode: t.capacity.mode, capacityTons: t.capacity.mode === 'part' ? t.capacity.tons ?? null : null,
+          seats: t.capacity.mode === 'part' ? t.capacity.seats ?? null : null,
           priceAmount: t.price.amount, negotiable: t.price.negotiable, notes: t.notes,
         });
         this.loading.set(false);
@@ -196,6 +248,14 @@ export class PostTripComponent implements OnInit {
 
   removeVia(i: number): void {
     this.via.update((list) => list.filter((_, idx) => idx !== i));
+    this.refreshCap();
+  }
+
+  private refreshCap(): void {
+    const from = this.from.value;
+    const to = this.to.value;
+    if (!this.isPrivate() || !from || !to || typeof from === 'string' || typeof to === 'string' || from.id === to.id) return this.cap.set(null);
+    this.api.fareCap(from.id, to.id, this.via().map((c) => c.id)).subscribe({ next: (c) => this.cap.set(c), error: () => this.cap.set(null) });
   }
 
   addVehicle(): void {
@@ -218,10 +278,12 @@ export class PostTripComponent implements OnInit {
       viaIds: this.via().map((c) => c.id),
       departDate: toIsoDate(v.date)!,
       flexDays: v.flexDays,
-      capacityMode: v.capacityMode,
-      capacityTons: v.capacityMode === 'part' ? v.capacityTons : undefined,
+      capacityMode: this.mode(),
+      capacityTons: !this.passenger() && this.mode() === 'part' ? v.capacityTons : undefined,
+      seats: this.perSeat() ? v.seats : undefined,
       priceAmount: v.priceAmount === null || (v.priceAmount as unknown) === '' ? null : Number(v.priceAmount),
-      negotiable: v.negotiable,
+      pricePer: this.perSeat() ? 'seat' : 'trip',
+      negotiable: this.isPrivate() ? false : v.negotiable,
       notes: v.notes.trim(),
     };
     this.busy.set(true);
