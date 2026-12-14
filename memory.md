@@ -11,7 +11,7 @@ UI screenshots checked (desktop + mobile 390px + Hindi). Code is on GitHub (publ
 ## Next tasks (pick from the top)
 1. [ ] **Owner browser test** → collect feedback and fix. Test path: log in with own email (OTP via Hostinger) → profile (name + phone) → add vehicle → upload RC → post trip → open trip in another browser/incognito with a second email → show number → enquiries → rate. Owner email (`PLATFORM_OWNER_EMAIL`) gets the Admin menu.
 3. [ ] Owner answers open questions in `docs/07` (launch corridor, vehicle scope, brokers/agents, domain + trademark).
-4. [ ] Polish: PNG app icons (192/512) for full PWA install support on all Androids, Lighthouse audit, remove unused SSR deps from front `package.json`, frontend unit tests, CI.
+4. [ ] Polish: Lighthouse audit, remove unused SSR deps from front `package.json`, frontend unit tests, CI.
 5. [ ] Phase 2 remaining free items: more languages (Marathi/Gujarati…), fleet owner accounts, SEO route pages (needs SSR again).
 6. [ ] Production deploy plan (HTTPS → set `COOKIE_SECURE=true`, `APP_URL`, `CORS_ORIGINS`; Hostinger VPS is an option). Separate Atlas db for prod.
 
@@ -19,6 +19,7 @@ UI screenshots checked (desktop + mobile 390px + Hindi). Code is on GitHub (publ
 _(nothing)_
 
 ## Done
+- 2026-12-14: MIT LICENSE added. New brand favicon/app icon (navy tile, white truck with empty cargo box, saffron wheels): favicon.svg/.ico (16/32/48), PNG 192/512 + maskable, apple-touch-icon; `kg-logo` uses the same mark. PNGs rendered from SVG via headless Chrome + Pillow (regenerate the same way if the mark changes).
 - 2026-12-14: **Pushed to public GitHub repo** https://github.com/saroj8455/KhaliGaadi (monorepo at `WayBack/`, branch `main`). Old `khali-gadi-front/.git` (1 Angular CLI commit) removed from the tree; a backup copy sits in the session scratchpad. Staged files were scanned for .env values before push (0 hits). No LICENSE chosen yet.
 - 2026-12-14: **Phase 1 + Phase 2 (free) implemented.**
   - Backend: email-OTP auth (HMAC-hashed OTP, cooldown/limits, JWT 15 min + rotating httpOnly refresh cookie, sessions, logout-all), users/profile (Indian phone normalisation), 116-city `Location` master with Hindi names + geo, vehicles + RC upload to private volume, trips (post/edit/status/repost/expiry), search (exact + via cities + route order + 50 km nearby + date overlap + ranking), contact/number reveal → enquiry + email to driver, enquiries/outcome, reviews + rating aggregate, reports + admin moderation, load-request alerts (email on matching trip), follow-up emails, admin summary/verifications/users, meta, seed, mail-test, e2e script. Legacy Phase-0 docs auto-removed.

@@ -30,7 +30,7 @@ Work top to bottom. Each task is sized to be finished (code + verify + update `.
 - ✅ Reports + admin moderation (hide trip, block user)
 ### 1e. Polish & launch
 - ✅ i18n Hindi + English for all screens: built-in lightweight `I18nService` + `t` pipe (instead of Transloco: no extra dependency, instant switch). `npm run i18n:check` keeps keys in sync
-- ✅ PWA: manifest, SVG icon, Angular service worker, update prompt. ☐ Lighthouse audit + PNG icons (192/512) not done yet
+- ✅ PWA: manifest, SVG + PNG icons (192/512, maskable, apple-touch), Angular service worker, update prompt. ☐ Lighthouse audit not done yet
 - ✅ Branding: rename UI to **KhaliGaadi**, logo, colours (Material custom theme), tagline
 - ✅ Legal pages: Terms, Privacy Policy (DPDP), Prohibited goods, Grievance officer contact
 - ✅ API end-to-end script (`khali-gadi-back/scripts/e2e-api.mjs`, 68 checks: auth, profile, search, contact, enquiries, reviews, vehicles/RC, trips, alerts, reports, admin, sessions). ☐ Frontend unit tests, CI

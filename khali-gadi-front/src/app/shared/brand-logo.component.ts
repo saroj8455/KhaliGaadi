@@ -7,13 +7,12 @@ import { Component, Input } from '@angular/core';
   template: `
     <span class="logo" [class.light]="light">
       <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
-        <rect width="512" height="512" rx="112" [attr.fill]="light ? '#ffffff' : '#14306b'" />
-        <g fill="none" [attr.stroke]="light ? '#14306b' : '#ffffff'" stroke-width="30" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M88 176h200v152H88z" /><path d="M288 224h72l56 56v48H288z" />
-        </g>
-        <circle cx="156" cy="344" r="34" fill="#ff7a00" />
-        <circle cx="364" cy="344" r="34" fill="#ff7a00" />
-        <path d="M112 128h120" stroke="#ff7a00" stroke-width="26" stroke-linecap="round" />
+        <rect width="512" height="512" rx="112" [attr.fill]="bg" />
+        <rect x="84" y="150" width="212" height="170" rx="14" fill="none" [attr.stroke]="fg" stroke-width="40" stroke-linejoin="round" />
+        <path d="M316 196H384L444 262V340H316Z" [attr.fill]="fg" [attr.stroke]="fg" stroke-width="16" stroke-linejoin="round" />
+        <path d="M342 222H374L410 262H342Z" [attr.fill]="bg" />
+        <circle cx="160" cy="352" r="42" fill="#ff7a00" [attr.stroke]="bg" stroke-width="18" />
+        <circle cx="372" cy="352" r="42" fill="#ff7a00" [attr.stroke]="bg" stroke-width="18" />
       </svg>
       <span class="words">
         <span class="name">Khali<span class="g">Gaadi</span></span>
@@ -34,4 +33,6 @@ import { Component, Input } from '@angular/core';
 export class BrandLogoComponent {
   @Input() light = false;
   @Input() subtitle = true;
+  get bg() { return this.light ? '#ffffff' : '#14306b'; }
+  get fg() { return this.light ? '#14306b' : '#ffffff'; }
 }

@@ -19,3 +19,6 @@ docker compose exec backend node scripts/seed.js   # optional demo data
 - Product, scope, architecture, roadmap, legal: [`docs/`](docs/README.md)
 - Developer guide / file map: [`AGENT.md`](AGENT.md)
 - Current state and next tasks: [`memory.md`](memory.md)
+
+## License
+[MIT](LICENSE). The code is open source; the KhaliGaadi name and logo are the project brand.
