@@ -1,0 +1,30 @@
+# Full stack: `docker compose up -d --build`  →  http://localhost:4200
+# Database is MongoDB Atlas (from root .env); there is no local mongo container.
+services:
+  backend:
+    build: ./khali-gadi-back
+    container_name: khali-gadi-back
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      TRUST_PROXY: 1          # requests arrive through the nginx frontend container
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads  # private RC documents (survive rebuilds)
+    ports:
+      - "5000:5000"           # direct API access for testing (curl / Postman)
+    restart: unless-stopped
+
+  frontend:
+    build: ./khali-gadi-front
+    container_name: khali-gadi-front
+    ports:
+      - "4200:80"             # same origin as CORS_ORIGINS / APP_URL (http://localhost:4200)
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  uploads:

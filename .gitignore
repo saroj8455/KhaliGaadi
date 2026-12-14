@@ -1,0 +1,20 @@
+# Secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Runtime data
+uploads/
+*.log
+
+# Local tooling / editors
+.qodo/
+.idea/
+.DS_Store
+Thumbs.db

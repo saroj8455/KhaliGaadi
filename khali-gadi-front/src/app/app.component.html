@@ -1,0 +1,88 @@
+<header class="kg-header">
+  <div class="container-xl d-flex align-items-center gap-2 h-100">
+    <a routerLink="/" class="text-decoration-none me-2" aria-label="KhaliGaadi home"><kg-logo /></a>
+
+    <nav class="d-none d-lg-flex align-items-center gap-1 ms-3">
+      <a mat-button routerLink="/search" routerLinkActive="active-link">{{ 'nav.find' | t }}</a>
+      @if (auth.isLoggedIn()) {
+        <a mat-button routerLink="/my/trips" routerLinkActive="active-link">{{ 'nav.myTrips' | t }}</a>
+        <a mat-button routerLink="/my/enquiries" routerLinkActive="active-link">{{ 'nav.enquiries' | t }}</a>
+      }
+    </nav>
+
+    <span class="flex-grow-1"></span>
+
+    <button mat-button class="lang-btn" (click)="toggleLang()" [attr.aria-label]="'Language'">
+      <mat-icon>translate</mat-icon><span class="d-none d-sm-inline ms-1">{{ 'nav.language' | t }}</span>
+    </button>
+
+    <button mat-flat-button color="accent" class="d-none d-md-inline-flex" (click)="goPost()">
+      <mat-icon>add</mat-icon>{{ 'nav.post' | t }}
+    </button>
+
+    @if (auth.user(); as u) {
+      <button mat-icon-button [matMenuTriggerFor]="menu" class="avatar-btn" aria-label="Account menu">
+        <span class="avatar">{{ initials() }}</span>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <div class="px-3 py-2">
+          <div class="fw-semibold">{{ u.name || u.email }}</div>
+          <div class="kg-xs kg-muted">{{ u.email }}</div>
+        </div>
+        <mat-divider />
+        <a mat-menu-item routerLink="/profile"><mat-icon>person</mat-icon>{{ 'nav.profile' | t }}</a>
+        <a mat-menu-item routerLink="/my/trips"><mat-icon>route</mat-icon>{{ 'nav.myTrips' | t }}</a>
+        <a mat-menu-item routerLink="/my/vehicles"><mat-icon>local_shipping</mat-icon>{{ 'nav.vehicles' | t }}</a>
+        <a mat-menu-item routerLink="/my/enquiries"><mat-icon>forum</mat-icon>{{ 'nav.enquiries' | t }}</a>
+        <a mat-menu-item routerLink="/my/alerts"><mat-icon>notifications_active</mat-icon>{{ 'nav.alerts' | t }}</a>
+        @if (auth.isAdmin()) {
+          <mat-divider />
+          <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon>{{ 'nav.admin' | t }}</a>
+        }
+        <mat-divider />
+        <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>{{ 'nav.logout' | t }}</button>
+      </mat-menu>
+    } @else {
+      <a mat-stroked-button color="primary" routerLink="/login">{{ 'nav.login' | t }}</a>
+    }
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="kg-footer">
+  <div class="container-xl py-5">
+    <div class="row g-4">
+      <div class="col-12 col-md-5">
+        <kg-logo [light]="true" />
+        <p class="mt-3 mb-1 footer-muted">{{ 'footer.about' | t }}</p>
+        <p class="footer-muted fst-italic mb-0">{{ 'app.tagline' | t }}</p>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="footer-head">KhaliGaadi</div>
+        <a routerLink="/search">{{ 'nav.find' | t }}</a>
+        <a routerLink="/post">{{ 'nav.post' | t }}</a>
+        <a routerLink="/my/alerts">{{ 'nav.alerts' | t }}</a>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="footer-head">{{ 'footer.contact' | t }}</div>
+        <a routerLink="/legal/safety">{{ 'footer.safety' | t }}</a>
+        <a routerLink="/legal/prohibited">{{ 'footer.prohibited' | t }}</a>
+        <a routerLink="/legal/terms">{{ 'footer.terms' | t }}</a>
+        <a routerLink="/legal/privacy">{{ 'footer.privacy' | t }}</a>
+      </div>
+    </div>
+    <div class="footer-muted kg-xs mt-4">© {{ year }} KhaliGaadi · खाली गाड़ी</div>
+  </div>
+</footer>
+
+<!-- Mobile bottom navigation -->
+<nav class="kg-bottom-nav d-md-none" aria-label="Main">
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span class="material-icons">home</span>{{ 'nav.home' | t }}</a>
+  <a routerLink="/search" routerLinkActive="active"><span class="material-icons">search</span>{{ 'nav.find' | t }}</a>
+  <a routerLink="/post" routerLinkActive="active" class="post"><span class="material-icons">add</span>{{ 'nav.post' | t }}</a>
+  <a routerLink="/my/enquiries" routerLinkActive="active"><span class="material-icons">forum</span>{{ 'nav.enquiries' | t }}</a>
+  <a [routerLink]="auth.isLoggedIn() ? '/profile' : '/login'" routerLinkActive="active"><span class="material-icons">person</span>{{ 'nav.account' | t }}</a>
+</nav>

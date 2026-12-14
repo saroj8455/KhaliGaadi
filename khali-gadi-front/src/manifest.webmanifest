@@ -1,0 +1,16 @@
+{
+  "name": "KhaliGaadi — खाली गाड़ी",
+  "short_name": "KhaliGaadi",
+  "description": "Find vehicles returning empty on your route. Send goods for less.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fb",
+  "theme_color": "#14306b",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

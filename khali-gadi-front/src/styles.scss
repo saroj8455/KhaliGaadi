@@ -1,0 +1,165 @@
+// KhaliGaadi design system: Angular Material (M2 API, v17) + Inter + brand palette.
+// Bootstrap is loaded as grid + utilities only (see angular.json). Do not add bootstrap components.
+@use '@angular/material' as mat;
+
+$kg-navy: (
+  50: #e8edf7, 100: #c6d2ea, 200: #a0b4dc, 300: #7a96ce, 400: #5d7fc3, 500: #3f68b8, 600: #355aa6, 700: #284890, 800: #1d3a7c, 900: #14306b,
+  A100: #b3c6ff, A200: #809fff, A400: #4d78ff, A700: #3364ff,
+  contrast: (50: rgba(0,0,0,.87), 100: rgba(0,0,0,.87), 200: rgba(0,0,0,.87), 300: white, 400: white, 500: white, 600: white, 700: white, 800: white, 900: white, A100: rgba(0,0,0,.87), A200: rgba(0,0,0,.87), A400: white, A700: white)
+);
+$kg-saffron: (
+  50: #fff3e5, 100: #ffe0bf, 200: #ffcc94, 300: #ffb869, 400: #ffa848, 500: #ff7a00, 600: #f57200, 700: #e86800, 800: #db5f00, 900: #c44c00,
+  A100: #ffffff, A200: #fff1e6, A400: #ffd3b3, A700: #ffc499,
+  contrast: (50: rgba(0,0,0,.87), 100: rgba(0,0,0,.87), 200: rgba(0,0,0,.87), 300: rgba(0,0,0,.87), 400: rgba(0,0,0,.87), 500: white, 600: white, 700: white, 800: white, 900: white, A100: rgba(0,0,0,.87), A200: rgba(0,0,0,.87), A400: rgba(0,0,0,.87), A700: rgba(0,0,0,.87))
+);
+
+$kg-font: "'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+$kg-typography: mat.define-typography-config(
+  $font-family: $kg-font,
+  $headline-4: mat.define-typography-level(2.25rem, 1.2, 800, $kg-font, -0.02em),
+  $headline-5: mat.define-typography-level(1.6rem, 1.25, 700, $kg-font, -0.015em),
+  $headline-6: mat.define-typography-level(1.2rem, 1.35, 700, $kg-font, -0.01em),
+  $subtitle-1: mat.define-typography-level(1rem, 1.5, 600, $kg-font, 0),
+  $body-1: mat.define-typography-level(0.975rem, 1.6, 400, $kg-font, 0),
+  $body-2: mat.define-typography-level(0.9rem, 1.55, 400, $kg-font, 0),
+  $button: mat.define-typography-level(0.925rem, 1, 600, $kg-font, 0.005em),
+  $caption: mat.define-typography-level(0.8rem, 1.4, 500, $kg-font, 0.01em)
+);
+
+$kg-theme: mat.define-light-theme((
+  color: (primary: mat.define-palette($kg-navy, 900, 600, 900), accent: mat.define-palette($kg-saffron, 500, 300, 700), warn: mat.define-palette(mat.$red-palette, 700)),
+  typography: $kg-typography,
+  density: 0,
+));
+
+@include mat.core();
+@include mat.all-component-themes($kg-theme);
+@include mat.typography-hierarchy($kg-typography);
+
+// ---------- Tokens ----------
+:root {
+  --kg-navy: #14306b;
+  --kg-navy-2: #1d3a7c;
+  --kg-saffron: #ff7a00;
+  --kg-saffron-soft: #fff3e5;
+  --kg-bg: #f5f7fb;
+  --kg-surface: #ffffff;
+  --kg-text: #0f172a;
+  --kg-muted: #5b6478;
+  --kg-border: #e3e8f0;
+  --kg-success: #12805c;
+  --kg-success-soft: #e7f6ef;
+  --kg-radius: 16px;
+  --kg-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 16px rgba(16, 24, 40, .06);
+
+  // Material (MDC) shape tokens
+  --mdc-filled-button-container-shape: 12px;
+  --mdc-protected-button-container-shape: 12px;
+  --mdc-outlined-button-container-shape: 12px;
+  --mdc-text-button-container-shape: 12px;
+  --mdc-outlined-text-field-container-shape: 12px;
+  --mdc-elevated-card-container-shape: var(--kg-radius);
+  --mdc-outlined-card-container-shape: var(--kg-radius);
+  --mdc-dialog-container-shape: 20px;
+  --mdc-filled-button-container-height: 46px;
+  --mdc-outlined-button-container-height: 46px;
+  --mdc-protected-button-container-height: 46px;
+}
+
+// bootstrap-grid/utilities do not ship Reboot, so set the box model globally (prevents mobile overflow).
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { overflow-x: hidden; }
+body {
+  margin: 0;
+  background: var(--kg-bg);
+  color: var(--kg-text);
+  font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
+}
+html[lang='hi'] body { line-height: 1.7; }
+a { color: var(--kg-navy-2); }
+h1, h2, h3, h4 { color: var(--kg-text); }
+
+// ---------- Utilities ----------
+.kg-muted { color: var(--kg-muted) !important; }
+.kg-small { font-size: .85rem; }
+.kg-xs { font-size: .76rem; }
+.fw-800 { font-weight: 800 !important; }
+.kg-page { padding-top: 24px; padding-bottom: 96px; min-height: calc(100vh - 64px); }
+.kg-page-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+.kg-section-title { font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; margin: 0 0 12px; }
+.kg-saffron { color: var(--kg-saffron); }
+.kg-navy { color: var(--kg-navy); }
+
+.kg-card {
+  background: var(--kg-surface);
+  border: 1px solid var(--kg-border);
+  border-radius: var(--kg-radius);
+  box-shadow: var(--kg-shadow);
+}
+.kg-card-pad { padding: 20px; }
+@media (min-width: 768px) { .kg-card-pad { padding: 24px; } }
+a.kg-card { display: block; text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+a.kg-card:hover { transform: translateY(-2px); border-color: #c9d3e6; box-shadow: 0 8px 28px rgba(20, 48, 107, .12); }
+
+.kg-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 999px; font-size: .76rem; font-weight: 600;
+  background: #eef2f9; color: var(--kg-navy-2); white-space: nowrap;
+  .material-icons { font-size: 15px; }
+}
+.kg-pill.success { background: var(--kg-success-soft); color: var(--kg-success); }
+.kg-pill.warn { background: #fff6e0; color: #9a6200; }
+.kg-pill.danger { background: #fdecec; color: #b42318; }
+.kg-pill.saffron { background: var(--kg-saffron-soft); color: #b35400; }
+.kg-pill.muted { background: #f1f3f7; color: var(--kg-muted); }
+
+.kg-route { font-weight: 800; letter-spacing: -.015em; line-height: 1.25; }
+.kg-route .arrow { color: var(--kg-saffron); margin: 0 .35em; }
+
+.kg-icon-box {
+  width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+  display: grid; place-items: center; background: #eef2f9; color: var(--kg-navy);
+}
+.kg-icon-box.saffron { background: var(--kg-saffron-soft); color: var(--kg-saffron); }
+
+.kg-hero {
+  background: radial-gradient(1200px 400px at 85% -10%, rgba(255, 122, 0, .28), transparent 60%),
+              linear-gradient(135deg, #0f2558 0%, #14306b 45%, #1d3f8a 100%);
+  color: #fff;
+}
+.kg-hero h1 { color: #fff; }
+
+.kg-divider { height: 1px; background: var(--kg-border); margin: 16px 0; }
+.kg-empty { text-align: center; padding: 40px 16px; }
+.kg-empty .material-icons { font-size: 48px; color: #b6c2d9; }
+
+.kg-stars { color: #f5a524; display: inline-flex; align-items: center; }
+.kg-stars .material-icons { font-size: 16px; }
+
+.kg-bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; background: #fff; border-top: 1px solid var(--kg-border);
+  padding-bottom: env(safe-area-inset-bottom);
+  a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; font-size: .7rem; font-weight: 600; color: var(--kg-muted); text-decoration: none; }
+  a.active { color: var(--kg-navy); }
+  a.post .material-icons { background: var(--kg-saffron); color: #fff; border-radius: 12px; padding: 4px 10px; }
+}
+
+.kg-otp-input input { font-size: 1.6rem !important; letter-spacing: .5em; font-weight: 700; text-align: center; }
+
+.mat-mdc-form-field { width: 100%; }
+.mat-mdc-card { box-shadow: var(--kg-shadow) !important; }
+.mat-mdc-tab-group .mat-mdc-tab .mdc-tab__text-label { font-weight: 600; }
+.mat-mdc-snack-bar-container.kg-snack-error { --mdc-snackbar-container-color: #b42318; }
+.mat-mdc-snack-bar-container.kg-snack-success { --mdc-snackbar-container-color: #12805c; }
+.mat-mdc-unelevated-button.mat-accent { --mdc-filled-button-label-text-color: #fff; }
+.mat-toolbar { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; }
+table.mat-mdc-table { background: transparent; }
+
+.kg-legal h2 { font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem; }
+.kg-legal p, .kg-legal li { color: #334155; }
